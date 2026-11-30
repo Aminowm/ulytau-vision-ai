@@ -183,3 +183,30 @@ def test_cli_test_mail_goes_through_starttls(smtp_server, capsys):
     assert tls and rcpts == ["team@example.com"]
     assert "проверка канала" in _parse(raw)["Subject"]
     assert USER not in capsys.readouterr().out and PASSWORD not in raw.decode(errors="ignore")
+
+
+def test_password_file_and_recipient_allowlist(clients, smtp_server, tmp_path):
+    from app.cli import main
+
+    sink, cert, mp = smtp_server
+    mp.setenv("SSL_CERT_FILE", str(cert))
+    pw = tmp_path / "smtp.pw"
+    pw.write_text(PASSWORD + "\n")
+    mp.delenv("UV_SMTP_PASSWORD")          # секрета нет в окружении — только путь к файлу
+    mp.setenv("UV_SMTP_PASSWORD_FILE", str(pw))
+    mp.setenv("UV_SMTP_ALLOWED_RECIPIENTS", "Team@Example.com")
+    get_settings.cache_clear()
+    assert main(["send-test-mail", "other@example.com"]) == 2 and sink.messages == []
+    admin = clients["admin"]
+    admin.post("/api/v1/recipients", json={"name": "Команда", "module": "yellow", "address": "team@example.com"})
+    admin.post("/api/v1/recipients", json={"name": "Чужой", "module": "yellow", "address": "stranger@example.com"})
+    z = make_zone(admin, "cam-y-01")["id"]
+    post_events(admin, event("visit.entered", zone=z, visit="al-1"), event("yellow.detected", zone=z, visit="al-1"),
+                event("yellow.fixed", zone=z, visit="al-1"))
+    db = SessionLocal()
+    delivery.process_due(db)
+    by = {d.address: d for d in db.query(Delivery)}
+    assert by["team@example.com"].status == "sent" and by["stranger@example.com"].status == "failed"
+    assert by["stranger@example.com"].last_error == "recipient_not_allowed"
+    assert [m[1] for m in sink.messages] == [["team@example.com"]]   # чужому — ничего
+    db.close()

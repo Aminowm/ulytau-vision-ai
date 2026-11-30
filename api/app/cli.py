@@ -294,6 +294,9 @@ def cmd_send_test_mail(args) -> int:
     if not s.smtp_configured:
         print("SMTP не настроен: задайте UV_SMTP_HOST и UV_SMTP_FROM", file=sys.stderr)
         return 2
+    if not s.recipient_allowed(args.address):
+        print("Адрес не входит в UV_SMTP_ALLOWED_RECIPIENTS", file=sys.stderr)
+        return 2
     msg = EmailMessage()
     msg["From"], msg["To"] = s.smtp_from, args.address
     msg["Subject"] = "Ulytau Vision: проверка канала оповещений"

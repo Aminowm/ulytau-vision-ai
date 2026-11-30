@@ -46,7 +46,11 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     smtp_starttls: bool = True
     smtp_ssl: bool = False
-    smtp_timeout_s: float = 20.0  # сетевой таймаут SMTP: зависший сервер не блокирует очередь надолго
+    smtp_timeout_s: float = 20.0
+    # Пароль SMTP из файла (0600) — в окружении процесса остаётся только путь, не секрет
+    smtp_password_file: str = ""
+    # Разрешённые адреса получателей через запятую; пусто — без ограничения. Остальным письма не отправляются.
+    smtp_allowed_recipients: str = ""  # сетевой таймаут SMTP: зависший сервер не блокирует очередь надолго
     delivery_poll_s: float = 2.0
     delivery_max_attempts: int = 5
 
@@ -78,6 +82,15 @@ class Settings(BaseSettings):
         if self.cookie_secure is not None:
             return self.cookie_secure
         return self.public_base_url.lower().startswith("https://")
+
+    def smtp_secret(self) -> str:
+        if self.smtp_password_file:
+            return Path(self.smtp_password_file).read_text(encoding="utf-8").strip("\r\n")
+        return self.smtp_password
+
+    def recipient_allowed(self, address: str) -> bool:
+        allowed = {a.strip().lower() for a in self.smtp_allowed_recipients.split(",") if a.strip()}
+        return not allowed or address.strip().lower() in allowed
 
     @property
     def smtp_configured(self) -> bool:

@@ -106,6 +106,29 @@ cd api && .venv/bin/python -m app.cli purge-test-data             # удалит
 [docs/M5_USER_GUIDE.md](docs/M5_USER_GUIDE.md) — запуск, роли, камеры и зоны, работа с Y и P, своя запись,
 оценка ANPR, режимы ускорения. Точность чтения номеров РК пока не измерена.
 
+## Внешние уведомления (SMTP)
+
+Письма Y (нарушение «зафиксировано») и P (стоянка завершена) отправляются через любой SMTP-сервер с TLS.
+Платные API не нужны: подойдёт ящик команды с двухэтапной защитой и **паролем приложения**.
+
+```sh
+# 1. Пароль приложения — скрытым вводом в приватный файл (вне Git, права 0600)
+umask 077 && read -rs 'P?Пароль приложения SMTP: ' && echo && printf '%s' "$P" > data/smtp.pw && unset P
+# 2. Настройки — без секрета в окружении: только путь к файлу и разрешённые адреса
+export UV_SMTP_HOST=smtp.example.com UV_SMTP_PORT=587 UV_SMTP_STARTTLS=true UV_SMTP_SSL=false
+export UV_SMTP_USER=team@example.com UV_SMTP_FROM=team@example.com
+export UV_SMTP_PASSWORD_FILE="$PWD/data/smtp.pw" UV_SMTP_ALLOWED_RECIPIENTS=team@example.com
+# 3. Проверочное письмо (без журналов и кадров), затем перезапуск стенда в этой же сессии
+(cd api && UV_DATA_DIR=<каталог данных> .venv/bin/python -m app.cli send-test-mail team@example.com)
+deploy/demo/demo.sh all down && deploy/demo/demo.sh all up
+```
+
+Затем «Получатели» → адрес (ru или kk). Сертификат сервера проверяется всегда (без перехода на открытый
+текст); `UV_SMTP_ALLOWED_RECIPIENTS` не даёт отправить письмо на другой адрес; повтор отправленного письма
+отклоняется, повторное событие не создаёт новое письмо. Пока включён SMTP или есть активные получатели,
+`replay` контрольной записи отказывается работать (защита от случайных писем). Проверка без реальной
+отправки — `deploy/local/mailsink.py`. Пароль приложения после мероприятия отзовите у почтового провайдера.
+
 ## Онлайн-развёртывание, безопасность, резервные копии
 
 - Два продукта на одном сервере с HTTPS: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (`deploy/docker-compose.products.yml`).

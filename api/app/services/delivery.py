@@ -37,14 +37,14 @@ def smtp_transport(msg: EmailMessage) -> None:
     if s.smtp_ssl:
         with smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, context=ssl.create_default_context(), timeout=s.smtp_timeout_s) as c:
             if s.smtp_user:
-                c.login(s.smtp_user, s.smtp_password)
+                c.login(s.smtp_user, s.smtp_secret())
             c.send_message(msg)
     else:
         with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=s.smtp_timeout_s) as c:
             if s.smtp_starttls:
                 c.starttls(context=ssl.create_default_context())
             if s.smtp_user:
-                c.login(s.smtp_user, s.smtp_password)
+                c.login(s.smtp_user, s.smtp_secret())
             c.send_message(msg)
 
 
@@ -181,6 +181,11 @@ def process_due(db: Session, limit: int = 20) -> int:
                 db.commit()
                 continue
             transport = smtp_transport
+        if not s.recipient_allowed(d.address):
+            # Адрес вне разрешённого списка: письмо не отправляется, повторов нет
+            d.status, d.last_error, d.attempts = "failed", "recipient_not_allowed", s.delivery_max_attempts
+            db.commit()
+            continue
         try:
             msg = build_message(db, d)
             transport(msg)
