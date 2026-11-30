@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "ulytau.config.v1"
+    },
+    "camera": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "module": {
+          "enum": [
+            "parking",
+            "yellow"
+          ]
+        },
+        "is_active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "module",
+        "is_active"
+      ]
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "line",
+              "polygon"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "minItems": 2
+          },
+          "polygon": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "minItems": 3
+          },
+          "line_side": {
+            "enum": [
+              null,
+              "left",
+              "right",
+              "both"
+            ]
+          },
+          "line_width": {
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "zone_id",
+          "version",
+          "name",
+          "kind",
+          "points",
+          "polygon",
+          "line_side",
+          "line_width"
+        ]
+      }
+    },
+    "settings": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "camera",
+    "zones",
+    "settings"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "module": {
+                "const": "yellow"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "settings": {
+            "type": "object",
+            "properties": {
+              "threshold_s": {
+                "default": 120,
+                "maximum": 86400,
+                "minimum": 1,
+                "title": "Threshold S",
+                "type": "integer"
+              },
+              "fix_window_s": {
+                "default": 60,
+                "maximum": 86400,
+                "minimum": 1,
+                "title": "Fix Window S",
+                "type": "integer"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "threshold_s",
+              "fix_window_s",
+              "version"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "module": {
+                "const": "parking"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "settings": {
+            "type": "object",
+            "properties": {
+              "free_min": {
+                "default": 15,
+                "maximum": 1440,
+                "minimum": 0,
+                "title": "Free Min",
+                "type": "number"
+              },
+              "rate_kzt": {
+                "default": 100,
+                "maximum": 1000000,
+                "minimum": 0,
+                "title": "Rate Kzt",
+                "type": "integer"
+              },
+              "time_scale": {
+                "default": 1,
+                "maximum": 3600,
+                "minimum": 1,
+                "title": "Time Scale",
+                "type": "integer"
+              },
+              "capacity": {
+                "anyOf": [
+                  {
+                    "maximum": 10000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capacity"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "free_min",
+              "rate_kzt",
+              "time_scale",
+              "capacity",
+              "version"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0   # MIT
+httpx==0.29.0   # BSD-3
+aiosmtpd==1.4.6  # Apache-2.0 — локальный тестовый SMTP (tests/test_smtp_local.py, deploy/local/mailsink.py)

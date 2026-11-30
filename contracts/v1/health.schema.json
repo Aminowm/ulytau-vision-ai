@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "camera_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Camera Id",
+      "type": "string"
+    },
+    "camera_epoch": {
+      "minimum": 0,
+      "title": "Camera Epoch",
+      "type": "integer"
+    },
+    "status": {
+      "default": "online",
+      "enum": [
+        "online",
+        "degraded",
+        "offline"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "fps": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fps"
+    },
+    "lag_ms": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lag Ms"
+    },
+    "gaps": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gaps"
+    },
+    "detail": {
+      "additionalProperties": true,
+      "title": "Detail",
+      "type": "object"
+    },
+    "reported_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reported At"
+    }
+  },
+  "required": [
+    "camera_id",
+    "camera_epoch"
+  ],
+  "title": "WorkerHealth",
+  "type": "object"
+}

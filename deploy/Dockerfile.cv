@@ -1,0 +1,16 @@
+FROM python:3.11.11-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp MPLCONFIGDIR=/tmp/matplotlib \
+    UV_DATA_DIR=/data UV_CV_HEALTH_FILE=/tmp/ulytau-camera-online
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 libglib2.0-0 libgomp1 libsm6 libxext6 libxrender1 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY cv/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+COPY cv/ cv/
+COPY domain/ domain/
+COPY models/manifest.json models/manifest.json
+COPY --chmod=0555 deploy/runtime-secrets.sh /usr/local/bin/runtime-secrets
+RUN groupadd --gid 10001 ulytau && useradd --uid 10001 --gid ulytau --no-create-home ulytau \
+    && install -d -m 0700 -o ulytau -g ulytau /data
+USER 10001:10001
+ENTRYPOINT ["/usr/local/bin/runtime-secrets","python","-m","cv.worker","--models","/models","--backend","http://127.0.0.1:8000","--data-dir","/data"]

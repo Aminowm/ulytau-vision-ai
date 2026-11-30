@@ -1,0 +1,32 @@
+# HTTPS с автоматическим сертификатом для UV_DOMAIN (нужны DNS-запись и открытые порты 80/443).
+# Для проверки в локальной сети задайте UV_DOMAIN=localhost — Caddy выпустит локальный сертификат.
+# E-mail для Let's Encrypt необязателен. Чтобы указать его, добавьте в начало файла блок
+#   { email you@example.kz }
+# (пустое значение директивы email — ошибка конфигурации Caddy, поэтому по умолчанию блока нет).
+
+{$UV_DOMAIN} {
+	# Журнал доступа намеренно не включён: строка запроса содержит ГРНЗ (?plate=…).
+	# Если он нужен, удаляйте query из uri (format filter) — персональные данные в логах не храним.
+	encode zstd gzip
+
+	# Внутренний канал cv-worker → API наружу не публикуется
+	@internal path /internal/*
+	respond @internal 404
+
+	# Документация API — только внутри сети
+	@docs path /api/docs* /api/openapi.json
+	respond @docs 404
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	reverse_proxy api:8000 {
+		# SSE-лента: без буферизации
+		flush_interval -1
+	}
+}

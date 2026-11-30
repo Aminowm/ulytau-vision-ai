@@ -1,0 +1,14 @@
+{
+  "observation_id": "fixture-ocr",
+  "camera_id": "cam-p-01",
+  "observed_at": "2020-01-01T00:00:00.000Z",
+  "track_id": 1,
+  "plate": {
+    "status": "unreadable",
+    "text": null,
+    "raw": "",
+    "confidence": 0,
+    "votes": 0
+  },
+  "evidence": []
+}

@@ -1,0 +1,63 @@
+# Use with docker-compose.yml. The two cameras share the API network namespace
+# for authenticated API requests. Evidence stays on the shared data volume.
+x-worker: &worker
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.cv
+  image: ulytau-vision-cv:local
+  network_mode: service:api
+  depends_on:
+    api:
+      condition: service_healthy
+      restart: true
+  init: true
+  restart: unless-stopped
+  stop_signal: SIGINT
+  stop_grace_period: 45s
+  user: "10001:10001"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  volumes:
+    - data:/data
+    - type: bind
+      source: ${UV_CV_MODELS_DIR:-/srv/ulytau/models}
+      target: /models
+      read_only: true
+      bind:
+        create_host_path: false
+  healthcheck:
+    test: ["CMD", "python", "-c", "import os,time; p=os.environ['UV_CV_HEALTH_FILE']; raise SystemExit(not (os.path.isfile(p) and 0 <= time.time()-os.stat(p).st_mtime < 30))"]
+    interval: 10s
+    timeout: 3s
+    start_period: 60s
+    retries: 3
+
+services:
+  api:
+    secrets: [worker_token]
+
+  cv-yellow:
+    <<: *worker
+    command: ["--camera", "${UV_YELLOW_CAMERA_ID:-cam-y-01}", "--output", "/data/worker/${UV_YELLOW_CAMERA_ID:-cam-y-01}", "--rtsp-env"]
+    secrets:
+      - worker_token
+      - source: yellow_rtsp
+        target: rtsp_url
+
+  cv-parking:
+    <<: *worker
+    command: ["--camera", "${UV_PARKING_CAMERA_ID:-cam-p-01}", "--output", "/data/worker/${UV_PARKING_CAMERA_ID:-cam-p-01}", "--rtsp-env"]
+    secrets:
+      - worker_token
+      - source: parking_rtsp
+        target: rtsp_url
+
+secrets:
+  worker_token:
+    file: ./secrets/worker_token
+  yellow_rtsp:
+    file: ./secrets/yellow_rtsp
+  parking_rtsp:
+    file: ./secrets/parking_rtsp

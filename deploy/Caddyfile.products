@@ -1,0 +1,35 @@
+# Два продукта — два домена, у каждого свой автоматический сертификат (Let's Encrypt / ZeroSSL).
+# Нужны DNS A/AAAA-записи обоих доменов на этот хост и открытые порты 80/443.
+# Журнал доступа выключен намеренно: строка запроса содержит ГРНЗ (?plate=…).
+
+(common) {
+	encode zstd gzip
+	@internal path /internal/*
+	respond @internal 404
+	@docs path /api/docs* /api/openapi.json
+	respond @docs 404
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	request_body {
+		max_size 20MB
+	}
+}
+
+{$UV_Y_DOMAIN} {
+	import common
+	reverse_proxy api-yellow:8000 {
+		flush_interval -1
+	}
+}
+
+{$UV_P_DOMAIN} {
+	import common
+	reverse_proxy api-parking:8000 {
+		flush_interval -1
+	}
+}

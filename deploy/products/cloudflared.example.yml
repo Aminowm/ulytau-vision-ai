@@ -1,0 +1,22 @@
+# Именованный Cloudflare Tunnel: два продукта с этого компьютера без открытых портов и без сервера.
+# Нужны бесплатный аккаунт Cloudflare и домен в Cloudflare DNS. Quick Tunnel (trycloudflare.com)
+# НЕ подходит: не поддерживает SSE (живая лента) и меняет адрес при каждом запуске.
+#
+#   cloudflared tunnel login
+#   cloudflared tunnel create ulytau-demo                # учётные данные — в ~/.cloudflared, не в git
+#   cloudflared tunnel route dns ulytau-demo yellow.<домен>
+#   cloudflared tunnel route dns ulytau-demo parking.<домен>
+#   UV_DEMO_Y_URL=https://yellow.<домен> UV_DEMO_P_URL=https://parking.<домен> deploy/demo/demo.sh all up
+#   cloudflared tunnel --config deploy/products/cloudflared.yml run ulytau-demo
+# Публикация — только после согласования; на время показа. Остановка: Ctrl+C у cloudflared.
+tunnel: ulytau-demo
+credentials-file: /Users/<пользователь>/.cloudflared/<UUID>.json
+ingress:
+  # RE2 (Go) без опережающих проверок: сначала закрываем служебные пути, затем проксируем остальное
+  - path: ^/(internal/|api/docs|api/openapi\.json)
+    service: http_status:404
+  - hostname: yellow.example.kz
+    service: http://127.0.0.1:8101
+  - hostname: parking.example.kz
+    service: http://127.0.0.1:8102
+  - service: http_status:404

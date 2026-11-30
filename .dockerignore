@@ -1,0 +1,31 @@
+# Контекст сборки deploy/Dockerfile — корень репозитория. Не передавать в Docker:
+.git
+**/.DS_Store
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+# локальные окружения и сборки (бинарники macOS ломают сборку под Linux)
+api/.venv
+**/.venv
+**/node_modules
+web/dist
+web/test-results
+web/playwright-report
+**/*.tsbuildinfo
+# данные, кадры, БД, записи, веса, секреты — никогда в образ
+data
+**/*.sqlite3*
+**/*.db
+**/*.jpg
+**/*.png
+**/*.mp4
+**/*.avi
+**/*.mov
+**/*.webm
+**/*.onnx
+**/.env
+**/.env.*
+!**/.env.example
+docs/*.pdf
+
+/deploy/secrets/

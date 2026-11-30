@@ -1,0 +1,48 @@
+{
+  "vehicle": {
+    "name": "YOLOX-S OpenCV Zoo 2022nov FP32",
+    "repo": "opencv/object_detection_yolox",
+    "revision": "78c368f74ce73ee28fc7a1be418a598c71b58b52",
+    "filename": "object_detection_yolox_2022nov.onnx",
+    "sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+    "license": "Apache-2.0",
+    "url": "https://huggingface.co/opencv/object_detection_yolox/resolve/78c368f74ce73ee28fc7a1be418a598c71b58b52/object_detection_yolox_2022nov.onnx"
+  },
+  "text_detector": {
+    "name": "PP-OCRv5_mobile_det",
+    "repo": "PaddlePaddle/PP-OCRv5_mobile_det_onnx",
+    "revision": "e6f4fa85f00e168c862bc462aebca69eef9b3d3d",
+    "filename": "inference.onnx",
+    "sha256": "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d",
+    "license": "Apache-2.0",
+    "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx"
+  },
+  "text_reader": {
+    "name": "en_PP-OCRv5_mobile_rec",
+    "repo": "PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx",
+    "revision": "3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b",
+    "filename": "inference.onnx",
+    "sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+    "license": "Apache-2.0",
+    "url": "https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/inference.onnx"
+  },
+  "dictionary": {
+    "name": "en_PP-OCRv5_mobile_rec",
+    "repo": "PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx",
+    "revision": "3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b",
+    "filename": "inference.yml",
+    "sha256": "27e91d0582f40168aa218303c76e184bc78fa7a5d105aad0cfbad8458b441067",
+    "license": "Apache-2.0",
+    "url": "https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/inference.yml"
+  },
+  "plate_detector": {
+    "name": "LPD-YuNet 2023mar FP32",
+    "repo": "opencv/license_plate_detection_yunet",
+    "revision": "dc7101d55d4569683faa4ccbba71de650eee25bf",
+    "filename": "license_plate_detection_lpd_yunet_2023mar.onnx",
+    "sha256": "6d4978a7b6d25514d5e24811b82bfb511d166bdd8ca3b03aa63c1623d4d039c7",
+    "license": "Apache-2.0",
+    "optional": true,
+    "url": "https://huggingface.co/opencv/license_plate_detection_yunet/resolve/dc7101d55d4569683faa4ccbba71de650eee25bf/license_plate_detection_lpd_yunet_2023mar.onnx"
+  }
+}

@@ -1,0 +1,50 @@
+
+.DS_Store
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+node_modules/
+.next/
+dist/
+build/
+*.sqlite
+*.sqlite3
+*.db
+*.onnx
+*.pt
+*.pth
+*.mp4
+*.avi
+*.mov
+.pytest_cache/
+# [Claude] данные, БД, кадры и снимки — никогда в git (MASTER_PLAN §7)
+data/
+*.sqlite3-wal
+*.sqlite3-shm
+web/test-results/
+web/playwright-report/
+*.tsbuildinfo
+
+/deploy/secrets/
+
+# [Claude] оригиналы ТЗ (распространяются организатором), записи и кадры — не в git
+docs/*.pdf
+*.webm
+*.mkv
+*.jpg
+*.jpeg
+/deploy/.env
+
+# Локальные скриншоты и отчёты (не в git: кадры публичной записи)
+/artifacts/
+
+# Кеш байткода локальных стендов (PYTHONPYCACHEPREFIX)
+/.cache/
+/backups/
+# Настройки и копии продуктов на сервере (docker-compose.products.yml)
+/deploy/products/*.env
+/deploy/backups/

@@ -1,0 +1,516 @@
+{
+  "events": [
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-0",
+      "type": "visit.entered",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "fixed",
+      "observed_at": "2020-01-01T00:00:00.000Z",
+      "media_time_ms": 0,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "entered_at": "2020-01-01T00:00:00.000Z"
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-1",
+      "type": "yellow.detected",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "fixed",
+      "observed_at": "2020-01-01T00:02:01.000Z",
+      "media_time_ms": 121000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "still_since": "2020-01-01T00:00:00.000Z",
+        "threshold_s": 120
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-2",
+      "type": "yellow.fixed",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "fixed",
+      "observed_at": "2020-01-01T00:03:01.000Z",
+      "media_time_ms": 181000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "detected_at": "2020-01-01T00:02:01.000Z",
+        "fixed_at": "2020-01-01T00:03:01.000Z",
+        "fix_window_s": 60,
+        "evidence_incomplete": true
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-3",
+      "type": "visit.left",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "fixed",
+      "observed_at": "2020-01-01T00:03:02.000Z",
+      "media_time_ms": 182000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "entered_at": "2020-01-01T00:00:00.000Z",
+        "left_at": "2020-01-01T00:03:02.000Z",
+        "duration_ms": 182000
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-4",
+      "type": "visit.entered",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "resolved",
+      "observed_at": "2020-01-01T00:00:00.000Z",
+      "media_time_ms": 0,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "entered_at": "2020-01-01T00:00:00.000Z"
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-5",
+      "type": "yellow.detected",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "resolved",
+      "observed_at": "2020-01-01T00:02:01.000Z",
+      "media_time_ms": 121000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "still_since": "2020-01-01T00:00:00.000Z",
+        "threshold_s": 120
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-6",
+      "type": "yellow.resolved",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "resolved",
+      "observed_at": "2020-01-01T00:03:00.000Z",
+      "media_time_ms": 180000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "detected_at": "2020-01-01T00:02:01.000Z",
+        "left_at": "2020-01-01T00:03:00.000Z"
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-7",
+      "type": "visit.left",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "resolved",
+      "observed_at": "2020-01-01T00:03:00.000Z",
+      "media_time_ms": 180000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "entered_at": "2020-01-01T00:00:00.000Z",
+        "left_at": "2020-01-01T00:03:00.000Z",
+        "duration_ms": 180000
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-8",
+      "type": "visit.entered",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "review",
+      "observed_at": "2020-01-01T00:00:00.000Z",
+      "media_time_ms": 0,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "entered_at": "2020-01-01T00:00:00.000Z"
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-9",
+      "type": "plate.updated",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "review",
+      "observed_at": "2020-01-01T00:00:01.000Z",
+      "media_time_ms": 1000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {}
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-10",
+      "type": "visit.uncertain",
+      "camera_id": "cam-y-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "review",
+      "observed_at": "2020-01-01T00:00:02.000Z",
+      "media_time_ms": 2000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "reason": "stream_gap",
+        "gap_from": "2020-01-01T00:00:02.000Z",
+        "gap_to": null
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-11",
+      "type": "visit.entered",
+      "camera_id": "cam-p-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "p",
+      "observed_at": "2020-01-01T00:00:00.000Z",
+      "media_time_ms": 0,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "entered_at": "2020-01-01T00:00:00.000Z"
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-12",
+      "type": "parking.session_closed",
+      "camera_id": "cam-p-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "p",
+      "observed_at": "2020-01-01T00:16:00.000Z",
+      "media_time_ms": 960000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "entry_at": "2020-01-01T00:00:00.000Z",
+        "exit_at": "2020-01-01T00:16:00.000Z",
+        "duration_ms": 960000,
+        "real_duration_ms": 960000,
+        "paid_ms": 60000,
+        "amount_kzt": 100,
+        "tariff": {
+          "free_ms": 900000,
+          "rate_kzt": 100,
+          "version": 1
+        }
+      }
+    },
+    {
+      "schema": "ulytau.event.v1",
+      "event_id": "fixture-13",
+      "type": "visit.left",
+      "camera_id": "cam-p-01",
+      "camera_epoch": 1,
+      "zone_id": "fixture-zone",
+      "zone_version": 1,
+      "settings_version": 1,
+      "visit_id": "p",
+      "observed_at": "2020-01-01T00:16:00.000Z",
+      "media_time_ms": 960000,
+      "source_kind": "file",
+      "time_scale": 1,
+      "track": {
+        "track_id": 1,
+        "bbox": [
+          0.2,
+          0.2,
+          0.4,
+          0.6
+        ]
+      },
+      "plate": {
+        "status": "unreadable",
+        "text": null,
+        "raw": "",
+        "confidence": 0,
+        "votes": 0
+      },
+      "evidence": [],
+      "payload": {
+        "entered_at": "2020-01-01T00:00:00.000Z",
+        "left_at": "2020-01-01T00:16:00.000Z",
+        "duration_ms": 960000
+      }
+    }
+  ]
+}

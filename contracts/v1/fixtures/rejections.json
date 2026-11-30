@@ -1,0 +1,38 @@
+{
+  "schema": {
+    "schema": "v2"
+  },
+  "unknown_camera": {
+    "camera_id": "missing"
+  },
+  "unknown_zone": {
+    "zone_id": "missing"
+  },
+  "module_mismatch": {
+    "type": "yellow.fixed"
+  },
+  "bad_evidence_path": {
+    "evidence": [
+      {
+        "evidence_id": "bad",
+        "kind": "frame",
+        "path": "../bad.jpg"
+      }
+    ]
+  },
+  "invalid_transition": {
+    "type": "plate.updated"
+  },
+  "negative_duration": {
+    "payload.duration_ms": -1
+  },
+  "duration_mismatch": {
+    "payload.duration_ms": 960002
+  },
+  "tariff_mismatch": {
+    "payload.amount_kzt": 999
+  },
+  "tariff_version_mismatch": {
+    "payload.tariff.version": 999
+  }
+}

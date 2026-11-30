@@ -1,0 +1,645 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "EvidenceRef": {
+      "properties": {
+        "evidence_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:\\-]+$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "frame",
+            "plate_crop"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "captured_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Captured At"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "kind",
+        "path"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "Plate": {
+      "properties": {
+        "status": {
+          "enum": [
+            "read",
+            "unreadable",
+            "pending"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "raw": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "votes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Votes"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "Plate",
+      "type": "object"
+    },
+    "Track": {
+      "properties": {
+        "track_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Track Id"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bbox"
+        }
+      },
+      "title": "Track",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "ulytau.event.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "event_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "visit.entered",
+        "visit.left",
+        "yellow.detected",
+        "yellow.resolved",
+        "yellow.fixed",
+        "parking.session_closed",
+        "visit.uncertain",
+        "plate.updated"
+      ],
+      "title": "Type",
+      "type": "string"
+    },
+    "camera_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Camera Id",
+      "type": "string"
+    },
+    "camera_epoch": {
+      "minimum": 0,
+      "title": "Camera Epoch",
+      "type": "integer"
+    },
+    "zone_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Zone Id",
+      "type": "string"
+    },
+    "zone_version": {
+      "minimum": 1,
+      "title": "Zone Version",
+      "type": "integer"
+    },
+    "settings_version": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Settings Version"
+    },
+    "visit_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Visit Id",
+      "type": "string"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    },
+    "media_time_ms": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Media Time Ms"
+    },
+    "source_kind": {
+      "enum": [
+        "live",
+        "file"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+    },
+    "time_scale": {
+      "default": 1,
+      "maximum": 3600,
+      "minimum": 1,
+      "title": "Time Scale",
+      "type": "integer"
+    },
+    "track": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Track"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "plate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Plate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "maxItems": 16,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "event_id",
+    "type",
+    "camera_id",
+    "camera_epoch",
+    "zone_id",
+    "zone_version",
+    "visit_id",
+    "observed_at",
+    "source_kind"
+  ],
+  "title": "EventEnvelope",
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "visit.entered"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "entered_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "entered_at"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "visit.left"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "entered_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "left_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "entered_at",
+              "left_at",
+              "duration_ms"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "yellow.detected"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "still_since": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "threshold_s": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "still_since",
+              "threshold_s"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "yellow.resolved"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "detected_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "left_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "detected_at",
+              "left_at"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "yellow.fixed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "detected_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "fixed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "fix_window_s": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "evidence_incomplete": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "detected_at",
+              "fixed_at",
+              "fix_window_s",
+              "evidence_incomplete"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "visit.uncertain"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "enum": [
+                  "identity_lost",
+                  "unknown_entry",
+                  "stream_gap",
+                  "pts_jump"
+                ]
+              },
+              "gap_from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "gap_to": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "reason",
+              "gap_from",
+              "gap_to"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "plate.updated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "parking.session_closed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "entry_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "exit_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "real_duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "paid_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "amount_kzt": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tariff": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "free_ms": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "rate_kzt": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "version",
+                  "free_ms",
+                  "rate_kzt"
+                ]
+              }
+            },
+            "required": [
+              "entry_at",
+              "exit_at",
+              "duration_ms",
+              "real_duration_ms",
+              "paid_ms",
+              "amount_kzt",
+              "tariff"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

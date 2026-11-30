@@ -1,0 +1,139 @@
+# ULYTAU VISION — два отдельных продукта на одном Linux-хосте:
+#   Yellow Line Guard  https://${UV_Y_DOMAIN}  → api-yellow (своя БД, кадры, токен воркера, cookie)
+#   Smart Parking      https://${UV_P_DOMAIN}  → api-parking
+# Общие только образы и Caddy (HTTPS). API разных продуктов в разных сетях и не видят друг друга.
+#
+#   cd deploy && cp products/.env.example .env && cp products/yellow.env.example products/yellow.env \
+#     && cp products/parking.env.example products/parking.env   # заполнить
+#   ./products/init-secrets.sh                                   # токены воркеров (0600), не в git
+#   docker compose -f docker-compose.products.yml up -d --build                 # только веб и API
+#   docker compose -f docker-compose.products.yml --profile cv up -d --build    # + воркеры CV (RTSP)
+# Подробно: docs/DEPLOYMENT.md, резервные копии: docs/BACKUP.md.
+
+name: ulytau-products
+
+x-api: &api
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  image: ulytau-vision-api:local
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  expose: ["8000"]
+  logging: &logging
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+x-worker: &worker
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.cv
+  image: ulytau-vision-cv:local
+  profiles: [cv]
+  init: true
+  restart: unless-stopped
+  stop_signal: SIGINT
+  stop_grace_period: 45s
+  user: "10001:10001"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+  healthcheck:
+    test: ["CMD", "python", "-c", "import os,time; p=os.environ['UV_CV_HEALTH_FILE']; raise SystemExit(not (os.path.isfile(p) and 0 <= time.time()-os.stat(p).st_mtime < 30))"]
+    interval: 10s
+    timeout: 3s
+    start_period: 60s
+    retries: 3
+
+services:
+  api-yellow:
+    <<: *api
+    env_file: products/yellow.env
+    environment:
+      UV_DATA_DIR: /data
+      UV_UI_MODULE: yellow
+      UV_SESSION_COOKIE: uv_session_y
+      UV_PUBLIC_BASE_URL: https://${UV_Y_DOMAIN:?UV_Y_DOMAIN}
+    volumes:
+      - data-yellow:/data
+      - ./backups/yellow:/backups
+    secrets: [{ source: worker_token_yellow, target: worker_token }]
+    networks: [yellow]
+
+  api-parking:
+    <<: *api
+    env_file: products/parking.env
+    environment:
+      UV_DATA_DIR: /data
+      UV_UI_MODULE: parking
+      UV_SESSION_COOKIE: uv_session_p
+      UV_PUBLIC_BASE_URL: https://${UV_P_DOMAIN:?UV_P_DOMAIN}
+    volumes:
+      - data-parking:/data
+      - ./backups/parking:/backups
+    secrets: [{ source: worker_token_parking, target: worker_token }]
+    networks: [parking]
+
+  cv-yellow:
+    <<: *worker
+    network_mode: service:api-yellow
+    depends_on: { api-yellow: { condition: service_healthy, restart: true } }
+    command: ["--camera", "${UV_YELLOW_CAMERA_ID:-cam-y-01}", "--output", "/data/worker/${UV_YELLOW_CAMERA_ID:-cam-y-01}", "--rtsp-env"]
+    volumes:
+      - data-yellow:/data
+      - { type: bind, source: "${UV_CV_MODELS_DIR:-/srv/ulytau/models}", target: /models, read_only: true, bind: { create_host_path: false } }
+    secrets:
+      - { source: worker_token_yellow, target: worker_token }
+      - { source: yellow_rtsp, target: rtsp_url }
+
+  cv-parking:
+    <<: *worker
+    network_mode: service:api-parking
+    depends_on: { api-parking: { condition: service_healthy, restart: true } }
+    command: ["--camera", "${UV_PARKING_CAMERA_ID:-cam-p-01}", "--output", "/data/worker/${UV_PARKING_CAMERA_ID:-cam-p-01}", "--rtsp-env"]
+    volumes:
+      - data-parking:/data
+      - { type: bind, source: "${UV_CV_MODELS_DIR:-/srv/ulytau/models}", target: /models, read_only: true, bind: { create_host_path: false } }
+    secrets:
+      - { source: worker_token_parking, target: worker_token }
+      - { source: parking_rtsp, target: rtsp_url }
+
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    depends_on: [api-yellow, api-parking]
+    environment:
+      UV_Y_DOMAIN: ${UV_Y_DOMAIN}
+      UV_P_DOMAIN: ${UV_P_DOMAIN}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    tmpfs: [/tmp]
+    volumes:
+      - ./Caddyfile.products:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+    networks: [yellow, parking]
+
+volumes:
+  data-yellow:
+  data-parking:
+  caddy_data:
+  caddy_config:
+
+networks:
+  yellow:
+  parking:
+
+secrets:
+  worker_token_yellow: { file: ./secrets/worker_token_yellow }
+  worker_token_parking: { file: ./secrets/worker_token_parking }
+  yellow_rtsp: { file: ./secrets/yellow_rtsp }
+  parking_rtsp: { file: ./secrets/parking_rtsp }
