@@ -41,6 +41,7 @@ class ZoneVisit:
         self.votes = voting(self.config)
         self.plate = (None, 0)
         self.missing = False
+        self.suspended = None  # последний наблюдённый сэмпл перед кратким пропуском (Y, в пределах grace_ms)
         self.departure_view = None
         self.recent = deque(maxlen=8)
 
@@ -90,7 +91,18 @@ class ZoneVisit:
         self.emit("visit.uncertain", sample, dict(reason=reason, gap_from=timestamp(last.frame.utc),
                                                   gap_to=timestamp(sample.frame.utc)))
 
+    def suspend(self, reason, at_frame):
+        """Краткий пропуск идентичности (M11). Открытый визит Y не закрывается: решений нет, пока реестр
+        однозначно не вернёт ту же идентичность в пределах grace_ms. Иначе — окончательный interrupt()
+        при истечении grace_ms, конце потока или разрыве. Парковка и визит без модели — как раньше."""
+        if self.visit and isinstance(self.model, YellowVisit) and not self.model.closed and not self.missing:
+            if self.suspended is None:
+                self.suspended = self.last
+            return
+        self.interrupt(reason, at_frame)
+
     def interrupt(self, reason, at_frame=None):
+        self.suspended = None
         self.pending.clear()
         self.membership.count = 0
         if not self.membership.inside:
@@ -189,6 +201,7 @@ class ZoneVisit:
 
     def observe(self, sample):
         self.departure_view = None
+        self.suspended = None  # идентичность однозначно вернулась в пределах grace_ms: продолжаем визит
         if self.missing and self.visit:
             self.uncertain(replace(sample, plate=self.plate[0], votes=self.plate[1]),
                            self.last, "identity_lost")

@@ -96,14 +96,7 @@ class CameraWorker:
             seen.append(Seen(int(track), normalized, plate, frame.ms))
             readings.append(reading)
         identities, expired = self.registry.match(seen, frame.ms)
-        visible = set(identities)
-        for (identity, zone_id), state in list(self.visits.items()):
-            if identity not in visible:
-                state.interrupt("identity_lost", frame)
-            if identity in expired:
-                if state.visit:
-                    self.store.retire(state.visit)
-                del self.visits[identity, zone_id]
+        self.presence(set(identities), expired, frame)
         for identity in expired:
             self.votes.pop(identity, None)
             self.recognized.pop(identity, None)
@@ -139,6 +132,17 @@ class CameraWorker:
 
         if visual:
             return overlay(self, frame, detections, tracks, readings, identities)
+
+    def presence(self, visible, expired, frame):
+        """M11: пропуск в пределах grace_ms приостанавливает визит, истечение — окончательный identity_lost."""
+        for (identity, zone_id), state in list(self.visits.items()):
+            if identity in expired:
+                state.interrupt("identity_lost", frame)
+                if state.visit:
+                    self.store.retire(state.visit)
+                del self.visits[identity, zone_id]
+            elif identity not in visible:
+                state.suspend("identity_lost", frame)
 
     def restorations(self, seen, frame):
         # Rebind only during the startup window, with a unique candidate on both sides.
