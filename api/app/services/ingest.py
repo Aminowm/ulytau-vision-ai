@@ -217,10 +217,15 @@ def _evidence_complete(db: Session, v: YellowViolation) -> bool:
     return "yellow.detected" in types and "yellow.fixed" in types
 
 
+YELLOW_FINAL = ("passed", "resolved")  # итоговые статусы визита Y; "fixed" может ещё получить visit.left
+
+
 def handle_yellow(c: Ctx) -> None:
     env, p, db = c.env, c.env.payload, c.db
     if env.type == "visit.entered":
         v = _yellow_visit(c)
+        if v.left_at is not None or v.status in YELLOW_FINAL:
+            raise Reject("visit_closed")  # M16: завершённый визит не перезаписывается (коллизия идентификаторов)
         v.entered_at = _opt_dt(p, "entered_at", env.observed_at)
         _apply_plate(v, env.plate)
         return
@@ -391,6 +396,8 @@ def handle_parking(c: Ctx) -> None:
     env, p, db = c.env, c.env.payload, c.db
     if env.type == "visit.entered":
         s = _parking_session(c)
+        if s.status != "open":
+            raise Reject("visit_closed")  # M16: закрытая стоянка не перезаписывается (коллизия идентификаторов)
         s.entry_at = _opt_dt(p, "entered_at", env.observed_at)
         _apply_plate(s, env.plate)
         add_feed(

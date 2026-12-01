@@ -19,6 +19,11 @@
         },
         "is_active": {
           "type": "boolean"
+        },
+        "epoch_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "M16: highest worker epoch already accepted for this camera; the worker continues above it"
         }
       },
       "required": [

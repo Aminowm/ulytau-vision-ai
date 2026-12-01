@@ -5,7 +5,7 @@
 set -euo pipefail
 ref="${1:?ветка}"; dst="${2:?каталог копии}"
 src="$(cd "$(dirname "$0")/.." && pwd)"
-EXCLUDE=(docs/REQUIREMENTS.md docs/MASTER_PLAN.md docs/REQUIREMENTS_CHECK.md docs/M7_ACCEPTANCE.md docs/M8_READINESS.md docs/M10_ACCEPTANCE.md docs/DEMO_FINAL.md docs/M12_SMTP.md docs/M13_FINAL_AUDIT.md docs/M14_CRITICAL_FIXES.md docs/M14_OWN_VIDEO_PROTOCOL.md
+EXCLUDE=(docs/REQUIREMENTS.md docs/MASTER_PLAN.md docs/REQUIREMENTS_CHECK.md docs/M7_ACCEPTANCE.md docs/M8_READINESS.md docs/M10_ACCEPTANCE.md docs/DEMO_FINAL.md docs/M12_SMTP.md docs/M13_FINAL_AUDIT.md docs/M14_CRITICAL_FIXES.md docs/M14_OWN_VIDEO_PROTOCOL.md docs/M15_RELEASE_INTEGRATION.md docs/M16_INTEGRITY.md
          docs/HANDOFF.md docs/TASKS.md docs/CLAUDE_REVIEW.md AGENTS.md CLAUDE.md)
 [ -d "$dst/.git" ] || { echo "$dst — не git-репозиторий (создайте: git init -b main)"; exit 1; }
 git -C "$dst" rm -rqf --ignore-unmatch . >/dev/null

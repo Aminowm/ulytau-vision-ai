@@ -6,12 +6,13 @@ import hmac
 import json
 
 from fastapi import APIRouter, Depends, Header, Response
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
 from ..errors import ApiError
-from ..models import Camera, Zone
+from ..models import Camera, IngestedEvent, Zone
 from ..schemas_internal import EventBatch, ObservationBatch, WorkerHealth
 from ..services import ingest, settings_store
 
@@ -34,9 +35,14 @@ def build_config(db: Session, cam: Camera) -> dict:
         .all()
     )
     s = settings_store.get(db, cam.module)
+    # M16: наибольшая эпоха воркера, уже принятая API для этой камеры. После восстановления копии в новый каталог
+    # локальный счётчик воркера начинается заново; воркер продолжает выше этого значения, и идентификаторы
+    # визитов не совпадают с прежними.
+    floor = db.query(func.max(func.json_extract(IngestedEvent.envelope, "$.camera_epoch"))).filter(
+        IngestedEvent.camera_id == cam.id).scalar()
     return {
         "schema": "ulytau.config.v1",
-        "camera": {"id": cam.id, "module": cam.module, "is_active": cam.is_active},
+        "camera": {"id": cam.id, "module": cam.module, "is_active": cam.is_active, "epoch_floor": int(floor or 0)},
         "zones": [
             {
                 "zone_id": z.id,

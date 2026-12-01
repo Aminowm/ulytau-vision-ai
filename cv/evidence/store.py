@@ -66,10 +66,14 @@ class Store:
             CREATE TABLE IF NOT EXISTS epochs(camera TEXT PRIMARY KEY, epoch INTEGER NOT NULL);
         """)
 
-    def begin_epoch(self, camera):
+    def begin_epoch(self, camera, floor=0):
+        """Next worker epoch: above the local counter and above `floor` (highest epoch the API already accepted).
+
+        M16: after a backup is restored into a fresh data directory the local counter restarts at 1; without the
+        floor, replaying the same recording reproduces earlier visit identifiers."""
         with self.db:
-            self.db.execute("""INSERT INTO epochs VALUES (?,1) ON CONFLICT(camera)
-                            DO UPDATE SET epoch=epoch+1""", (camera,))
+            self.db.execute("""INSERT INTO epochs VALUES (?, ?) ON CONFLICT(camera)
+                            DO UPDATE SET epoch=MAX(epoch + 1, excluded.epoch)""", (camera, int(floor) + 1))
             epoch, = self.db.execute("SELECT epoch FROM epochs WHERE camera=?", (camera,)).fetchone()
         return epoch
 

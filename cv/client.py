@@ -102,6 +102,7 @@ def worker_config(remote, camera, local):
     cfg = {k: v for k, v in local.items() if k in CALIBRATION}
     cfg.update(camera_id=camera, module=cam["module"], is_active=cam["is_active"],
                settings_version=settings["version"], source_kind=local["source_kind"], **synthetic_mark(local),
+               epoch_floor=int(cam.get("epoch_floor") or 0),
                zones=[dict(id=z["zone_id"], version=z["version"], vertices=z["polygon"])
                       for z in remote["zones"]])
     if cam["module"] == "parking":

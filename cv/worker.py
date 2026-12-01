@@ -195,7 +195,7 @@ def run(config, source, start, directory, output, bridge=None):
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         with store.db:
             store.recover(config["camera_id"])
-        worker = CameraWorker(directory, config, store, store.begin_epoch(config["camera_id"]))
+        worker = CameraWorker(directory, config, store, store.begin_epoch(config["camera_id"], config.get("epoch_floor", 0)))
         preview = Preview.open_optional(bridge.data_dir / "snapshots" / "preview", worker.camera, config["source_kind"]) if bridge else None
         if bridge:
             bridge.start(store.root, worker.epoch)
