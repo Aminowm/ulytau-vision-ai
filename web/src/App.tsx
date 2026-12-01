@@ -23,6 +23,7 @@ import { ZoneEditorPage } from "./pages/admin/ZoneEditor";
 import { SettingsPage } from "./pages/admin/Settings";
 import { RecipientsPage } from "./pages/admin/Recipients";
 import { UsersPage } from "./pages/admin/Users";
+import { DemoPage } from "./pages/Demo";
 
 function Guard({ roles, module, children }: { roles: Role[]; module?: Module; children: ReactNode }) {
   const { user } = useAuth();
@@ -41,8 +42,8 @@ function NoAccessPage() {
   );
 }
 
-const OPS: Role[] = ["admin", "operator"];
-const Y_VIEW: Role[] = ["admin", "operator", "inspector"];
+const OPS: Role[] = ["admin", "operator", "presenter"];
+const Y_VIEW: Role[] = ["admin", "operator", "inspector", "presenter"];
 
 export function App() {
   const { user, ready } = useAuth();
@@ -74,6 +75,7 @@ export function App() {
         <Route path="admin/settings" element={<Guard roles={["admin"]}><SettingsPage /></Guard>} />
         <Route path="admin/recipients" element={<Guard roles={["admin"]}><RecipientsPage /></Guard>} />
         <Route path="admin/users" element={<Guard roles={["admin"]}><UsersPage /></Guard>} />
+        <Route path="demo" element={<Guard roles={["admin", "presenter"]}><DemoPage /></Guard>} />
         <Route path="no-access" element={<NoAccessPage />} />
         <Route path="*" element={<Navigate to={homeFor(user.role)} replace />} />
       </Route>

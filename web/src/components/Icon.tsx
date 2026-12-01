@@ -39,6 +39,9 @@ const P: Record<string, string> = {
   eye: "M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12zm11 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   layers: "m12 2 10 5-10 5L2 7l10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
   video: "M15 10l6-4v12l-6-4M3 6h12v12H3z",
+  play: "M7 4l13 8-13 8z",
+  stop: "M6 6h12v12H6z",
+  presenter: "M4 4h16v11H4zM12 15v5M8 20h8M10 8l4 2.5-4 2.5z",
   expand: "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7",
   cpu: "M6 6h12v12H6zM9 9h6v6H9zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4",
 };

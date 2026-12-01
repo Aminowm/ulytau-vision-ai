@@ -7,7 +7,7 @@ import { Icon } from "../../components/Icon";
 import { ErrorBox, Loading, PageHead, useErrorText } from "../../components/ui";
 
 interface Form { id?: number; username: string; password: string; role: Role; display_name: string; email: string; locale: Locale; is_active: boolean }
-const ROLES: Role[] = ["admin", "operator", "inspector", "recipient"];
+const ROLES: Role[] = ["admin", "operator", "inspector", "recipient", "presenter"];
 const blank: Form = { username: "", password: "", role: "operator", display_name: "", email: "", locale: "ru", is_active: true };
 
 export function UsersPage() {

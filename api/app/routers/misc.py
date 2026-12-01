@@ -13,7 +13,9 @@ from ..config import get_settings
 from ..db import SessionLocal, get_db
 from ..errors import ApiError
 from ..models import AuthSession, CabinetRecord, Delivery, Evidence, FeedItem, User, utcnow
-from ..security import ANY_USER, STAFF, VIEW_YELLOW, current_session
+from ..security import ANY_USER, STAFF, VIEW_YELLOW, current_session, require_roles
+
+RETRY = require_roles("admin", "operator")  # ведущий показа (presenter) письма не переотправляет
 from ..services import queries
 from ..services.evidence import visits_of
 from ..services.ingest import Reject, safe_evidence_path
@@ -158,7 +160,7 @@ def list_deliveries(status: str | None = None, event: str | None = None, object_
 
 
 @router.post("/deliveries/{did}/retry")
-def retry_delivery(did: int, db: Session = Depends(get_db), _u: User = Depends(STAFF)):
+def retry_delivery(did: int, db: Session = Depends(get_db), _u: User = Depends(RETRY)):
     d = db.get(Delivery, did)
     if d is None:
         raise ApiError(404, "not_found")

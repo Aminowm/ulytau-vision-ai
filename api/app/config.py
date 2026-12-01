@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     evidence_retention_days: int = 0
     # Письма по СИНТЕТИЧЕСКИМ/тестовым записям: по умолчанию не отправляются; true — отправляются с пометкой в теме и тексте
     deliver_synthetic: bool = False
+    # Панель демонстрации (M19): JSON со списком разрешённых сценариев; пусто — панель без сценариев.
+    # Письма по событиям камер этих сценариев не отправляются никогда.
+    demo_scenarios: str = ""
 
     # Начальный администратор (scripts/seed_admin)
     admin_username: str = "admin"

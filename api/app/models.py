@@ -53,7 +53,7 @@ def utcnow() -> datetime:
 
 # ───────────────────────── Пользователи и сессии ─────────────────────────
 
-ROLES = ("admin", "operator", "inspector", "recipient")
+ROLES = ("admin", "operator", "inspector", "recipient", "presenter")
 
 
 class User(Base):

@@ -7,15 +7,17 @@
 #
 #   deploy/demo/demo.sh yellow up            # UV_ADMIN_PASSWORD=… — создать admin при первом запуске
 #   deploy/demo/demo.sh yellow worker cam-y-01 --file запись.mp4 --start 2026-12-03T10:00:00+05:00
+#   LIVE: UV_RTSP_URL_FILE=data/live/rtsp-cam-y.url deploy/demo/demo.sh yellow worker cam-y-live --rtsp-env
+#   deploy/demo/demo.sh yellow worker-stop cam-y-live      # остановить один воркер (переключение LIVE ↔ запись)
 #   deploy/demo/demo.sh parking status
 #   deploy/demo/demo.sh all down
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-usage() { echo "Использование: $0 {yellow|parking|all} {up|down|status|replay|backup|restore|worker …}"; exit 2; }
+usage() { echo "Использование: $0 {yellow|parking|all} {up|down|status|replay|backup|restore|worker …|worker-stop CAM}"; exit 2; }
 [ $# -ge 2 ] || usage
 case_="$1"; cmd="$2"; shift 2
-case "$cmd" in up|down|status|worker|replay|backup|restore) ;; *) usage ;; esac
+case "$cmd" in up|down|status|worker|worker-stop|replay|backup|restore) ;; *) usage ;; esac
 
 if [ "${UV_DEMO_Y_PORT:-8101}" = "${UV_DEMO_P_PORT:-8102}" ]; then
   echo "Стендам нужны разные порты." >&2
@@ -31,10 +33,12 @@ PYDATA
 
 run_one() {
   local m="$1"; shift
-  local port data cookie
+  local port data cookie scen
   case "$m" in
-    yellow)  port="${UV_DEMO_Y_PORT:-8101}"; data="${UV_DEMO_Y_DATA:-$ROOT/data/demo-yellow}"; cookie=uv_session_y ;;
-    parking) port="${UV_DEMO_P_PORT:-8102}"; data="${UV_DEMO_P_DATA:-$ROOT/data/demo-parking}"; cookie=uv_session_p ;;
+    yellow)  port="${UV_DEMO_Y_PORT:-8101}"; data="${UV_DEMO_Y_DATA:-$ROOT/data/demo-yellow}"; cookie=uv_session_y
+             scen="${UV_DEMO_Y_SCENARIOS:-${UV_DEMO_SCENARIOS:-}}" ;;
+    parking) port="${UV_DEMO_P_PORT:-8102}"; data="${UV_DEMO_P_DATA:-$ROOT/data/demo-parking}"; cookie=uv_session_p
+             scen="${UV_DEMO_P_SCENARIOS:-${UV_DEMO_SCENARIOS:-}}" ;;
     *) usage ;;
   esac
   echo "── ${m} (порт ${port}, данные ${data})"
@@ -45,12 +49,17 @@ run_one() {
   # Публичный адрес экземпляра (ссылки в письмах; https → Secure-cookie): UV_DEMO_Y_URL / UV_DEMO_P_URL
   local url
   case "$m" in yellow) url="${UV_DEMO_Y_URL:-http://127.0.0.1:$port}" ;; parking) url="${UV_DEMO_P_URL:-http://127.0.0.1:$port}" ;; esac
-  UV_PUBLIC_BASE_URL="$url" UV_UI_MODULE="$m" UV_PORT="$port" UV_DATA_DIR="$data" UV_SESSION_COOKIE="$cookie" \
+  if [ "$cmd" = worker-stop ]; then   # остановить один воркер (LIVE ↔ запись), API продолжает работать
+    UV_PORT="$port" UV_DATA_DIR="$data" UV_STOP_ONLY_CAMERA="${1:?укажите ID камеры}" bash "$ROOT/deploy/local/down.sh"
+    return
+  fi
+  # Панель показа (M19): свой список разрешённых сценариев у каждого стенда (UV_DEMO_Y_SCENARIOS / UV_DEMO_P_SCENARIOS)
+  UV_DEMO_SCENARIOS="$scen" UV_PUBLIC_BASE_URL="$url" UV_UI_MODULE="$m" UV_PORT="$port" UV_DATA_DIR="$data" UV_SESSION_COOKIE="$cookie" \
     bash "$ROOT/deploy/local/${cmd}.sh" "$@"
 }
 
 if [ "$case_" = all ]; then
-  [ "$cmd" != worker ] && [ "$cmd" != restore ] || usage  # восстановление — по одному экземпляру
+  [ "$cmd" != worker ] && [ "$cmd" != worker-stop ] && [ "$cmd" != restore ] || usage  # восстановление — по одному экземпляру
   if [ "$cmd" = up ] || [ "$cmd" = down ]; then
     # Экземпляры независимы — запускаем и останавливаем параллельно, вывод — по порядку
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT

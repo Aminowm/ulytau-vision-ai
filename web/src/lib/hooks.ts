@@ -31,7 +31,7 @@ export function useCameraNames(): (id: string) => string {
   // Список камер доступен оператору и администратору; получателю (кабинет) — подпись без запроса
   const { can } = useAuth();
   const q = useQuery({ queryKey: ["cameras"], queryFn: () => api<{ items: Camera[] }>("/cameras"), staleTime: 60_000,
-    enabled: can("admin", "operator") });
+    enabled: can("admin", "operator", "presenter") });
   const map = new Map((q.data?.items ?? []).map((c) => [c.id, c.name || c.id]));
   return (id) => map.get(id) ?? id;
 }

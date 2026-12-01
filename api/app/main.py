@@ -15,7 +15,7 @@ from .config import REPO_ROOT, get_settings
 from .db import get_engine
 from .errors import install_error_handlers
 from .migrate import upgrade
-from .routers import admin, auth, cameras, internal, misc, parking, yellow
+from .routers import admin, auth, cameras, demo, internal, misc, parking, yellow
 from .services import delivery, retention
 
 log = logging.getLogger("ulytau")
@@ -69,7 +69,7 @@ def create_app(run_delivery: bool = True) -> FastAPI:
     install_error_handlers(app)
 
     api = APIRouter(prefix="/api/v1")
-    for r in (auth.router, cameras.router, admin.router, yellow.router, parking.router, misc.router):
+    for r in (auth.router, cameras.router, admin.router, yellow.router, parking.router, misc.router, demo.router):
         api.include_router(r)
     app.include_router(api)
     app.include_router(internal.router)

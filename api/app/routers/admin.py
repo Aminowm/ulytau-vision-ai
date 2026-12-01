@@ -16,7 +16,7 @@ from ..services import settings_store
 
 router = APIRouter(tags=["admin"])
 
-READ_SETTINGS = require_roles("admin", "operator", "inspector")
+READ_SETTINGS = require_roles("admin", "operator", "inspector", "presenter")
 
 
 def _settings_out(rec) -> dict:
@@ -110,7 +110,7 @@ def delete_recipient(rid: int, db: Session = Depends(get_db), user: User = Depen
 class UserIn(BaseModel):
     username: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.\-]+$")
     password: str = Field(min_length=10, max_length=256)
-    role: Literal["admin", "operator", "inspector", "recipient"]
+    role: Literal["admin", "operator", "inspector", "recipient", "presenter"]
     display_name: str = Field("", max_length=128)
     email: EmailStr | None = None
     locale: Literal["ru", "kk"] = "ru"
@@ -118,7 +118,7 @@ class UserIn(BaseModel):
 
 class UserPatch(BaseModel):
     password: str | None = Field(None, min_length=10, max_length=256)
-    role: Literal["admin", "operator", "inspector", "recipient"] | None = None
+    role: Literal["admin", "operator", "inspector", "recipient", "presenter"] | None = None
     display_name: str | None = Field(None, max_length=128)
     email: EmailStr | None = None
     locale: Literal["ru", "kk"] | None = None

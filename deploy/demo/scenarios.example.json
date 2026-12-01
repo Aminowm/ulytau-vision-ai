@@ -1,0 +1,12 @@
+{
+  "_comment": "Разрешённые сценарии панели показа одного стенда (UV_DEMO_Y_SCENARIOS / UV_DEMO_P_SCENARIOS). Файл — вне Git, 0600. kind: video | synthetic | live. source: путь к записи или к файлу 0600 с RTSP-адресом (show.sh set-rtsp). Письма по камерам из этого списка не отправляются.",
+  "scenarios": [
+    {"id": "y-video", "kind": "video", "camera": "cam-y-demo", "source": "/абсолютный/путь/запись.mp4",
+     "title": {"ru": "Контрольная запись", "kk": "Бақылау жазбасы"},
+     "calibration": {"interval_ms": 400, "anpr": "baseline", "vehicle_provider": "cpu"}},
+    {"id": "y-synthetic", "kind": "synthetic", "camera": "cam-y-demo", "source": "/абсолютный/путь/synthetic-y-fixed.mp4",
+     "title": {"ru": "Синтетика: таймеры N и окно", "kk": "Синтетика: N таймерлері"}},
+    {"id": "y-live", "kind": "live", "camera": "cam-y-demo", "source": "/абсолютный/путь/data/live/rtsp-cam-y-city.url",
+     "title": {"ru": "LIVE: городская камера", "kk": "LIVE: қалалық камера"}}
+  ]
+}

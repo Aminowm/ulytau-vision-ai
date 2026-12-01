@@ -151,6 +151,15 @@ def _claim(db: Session, delivery_id: int, now) -> bool:
     return res.rowcount == 1
 
 
+def _demo_object(db: Session, d: Delivery) -> bool:
+    from .demo import demo_cameras
+    cams = demo_cameras()
+    model = {"yellow_violation": YellowViolation, "parking_session": ParkingSession}.get(d.object_type)
+    obj = db.get(model, int(d.object_id) if model is YellowViolation else d.object_id) if model else None
+    # камеры *-demo — демонстрационные всегда: блок не снимается, даже если файл сценариев недоступен
+    return obj is not None and (obj.camera_id in cams or obj.camera_id.endswith("-demo"))
+
+
 def process_due(db: Session, limit: int = 20) -> int:
     """Отправить задания, срок которых наступил. Возвращает число обработанных этим процессом."""
     s = get_settings()
@@ -180,6 +189,12 @@ def process_due(db: Session, limit: int = 20) -> int:
         d.lease_owner = d.lease_until = None
         if d.synthetic and not s.deliver_synthetic:
             d.status, d.last_error = "failed", "test_data_not_sent"
+            d.attempts = s.delivery_max_attempts
+            db.commit()
+            continue
+        if _demo_object(db, d):
+            # Демонстрационный прогон (панель M19): во внешний канал не уходит никогда, в т. ч. после «повторить»
+            d.status, d.last_error = "failed", "demo_not_sent"
             d.attempts = s.delivery_max_attempts
             db.commit()
             continue

@@ -81,7 +81,7 @@ export function useAuth(): AuthState {
 export function homeFor(role: Role): string {
   // Сотрудник по штрафам работает только с Y, получатель — только с P; на стенде другого кейса — монитор нет,
   // поэтому им показывается их раздел, если он включён, иначе страница «нет доступа на этом стенде».
-  const home = { admin: "/", operator: "/", inspector: "/yellow/queue", recipient: "/cabinet" }[role];
+  const home = { admin: "/", operator: "/", inspector: "/yellow/queue", recipient: "/cabinet", presenter: "/demo" }[role];
   if (role === "inspector" && !moduleOn("yellow")) return "/no-access";
   if (role === "recipient" && !moduleOn("parking")) return "/no-access";
   return home;

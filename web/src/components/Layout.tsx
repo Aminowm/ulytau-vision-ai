@@ -23,10 +23,13 @@ interface Group {
   items: Item[];
 }
 
-const OPS: Role[] = ["admin", "operator"];
+const OPS: Role[] = ["admin", "operator", "presenter"];
 
 const NAV: Group[] = [
-  { items: [{ to: "/", key: "nav.monitor", icon: "monitor", roles: OPS, end: true }] },
+  { items: [
+    { to: "/demo", key: "nav.demo", icon: "presenter", roles: ["admin", "presenter"] },
+    { to: "/", key: "nav.monitor", icon: "monitor", roles: OPS, end: true },
+  ] },
   {
     key: "nav.yellow",
     module: "yellow",
@@ -193,7 +196,7 @@ export function Layout({ children }: { children?: ReactNode }) {
             <strong>{section ? PRODUCT[section] : product}</strong>
           </span>
           <div className="spacer" />
-          {can("admin", "operator") && <SystemPill />}
+          {can("admin", "operator", "presenter") && <SystemPill />}
           <Clock />
           <LangSwitch />
           <ThemeSwitch />

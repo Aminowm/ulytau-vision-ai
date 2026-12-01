@@ -13,7 +13,10 @@ export UV_PUBLIC_BASE_URL="${UV_PUBLIC_BASE_URL:-http://127.0.0.1:$PORT}"
 
 mkdir -p "$RUN" && chmod 700 "$UV_DATA_DIR" "$RUN"
 
-alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
+# pid живой И это наш процесс: после перезагрузки номер из старого pid-файла может принадлежать чужой программе
+# macOS pgrep по умолчанию не видит предков (worker.sh, запущенный панелью показа из API, не нашёл бы API): -a
+PGREP=(pgrep -f); [ "$(uname)" = Darwin ] && PGREP=(pgrep -a -f)
+alive() { [ -f "$1" ] && "${PGREP[@]}" 'uvicorn|cv\.worker|live-loop' | grep -qx "$(cat "$1")"; }
 
 worker_token() {
   # Секрет канала cv → API: создаётся один раз, хранится только в data/run (0600), в git не попадает.

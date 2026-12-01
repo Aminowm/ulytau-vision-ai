@@ -1,5 +1,5 @@
 // Типы ответов /api/v1 (соответствуют api/app/serialize.py).
-export type Role = "admin" | "operator" | "inspector" | "recipient";
+export type Role = "admin" | "operator" | "inspector" | "recipient" | "presenter";
 export type Locale = "ru" | "kk";
 export type Module = "yellow" | "parking";
 export type PlateStatus = "read" | "unreadable" | "pending";

@@ -22,8 +22,8 @@ export function useFilterParams(defaults: Record<string, string> = {}) {
 export function CameraSelect({ module, value, onChange }: { module: "yellow" | "parking"; value: string; onChange: (v: string) => void }) {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const cams = useQuery({ queryKey: ["cameras"], queryFn: () => api<{ items: Camera[] }>("/cameras"), enabled: can("admin", "operator") });
-  if (!can("admin", "operator")) return null;
+  const cams = useQuery({ queryKey: ["cameras"], queryFn: () => api<{ items: Camera[] }>("/cameras"), enabled: can("admin", "operator", "presenter") });
+  if (!can("admin", "operator", "presenter")) return null;
   return (
     <label className="field">
       <span>{t("yellow.camera")}</span>

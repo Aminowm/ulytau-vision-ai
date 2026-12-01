@@ -103,6 +103,7 @@ def require_roles(*roles: str):
 
 # Сокращения для маршрутов
 ADMIN = require_roles("admin")
-STAFF = require_roles("admin", "operator")  # оператор и администратор
-VIEW_YELLOW = require_roles("admin", "operator", "inspector")
+STAFF = require_roles("admin", "operator", "presenter")  # оператор, администратор, ведущий показа (чтение)
+VIEW_YELLOW = require_roles("admin", "operator", "inspector", "presenter")
+DEMO = require_roles("admin", "presenter")  # управление демонстрацией только своего стенда
 ANY_USER = current_user

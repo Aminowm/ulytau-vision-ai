@@ -5,11 +5,13 @@ import { api } from "../api/client";
 import type { Delivery } from "../api/types";
 import { Icon } from "../components/Icon";
 import { DeliveryBadge, Empty, ErrorBox, Loading, PageHead, TestBadge } from "../components/ui";
+import { useAuth } from "../lib/auth";
 import { fmtDateTime } from "../lib/format";
 import { useFilterParams } from "./yellow/Violations";
 
 export function DeliveriesPage() {
   const { t } = useTranslation();
+  const { can } = useAuth();
   const qc = useQueryClient();
   const f = useFilterParams();
   const q = useQuery({
@@ -68,7 +70,7 @@ export function DeliveriesPage() {
                     <td className="small">{d.last_error ? t(`delivery.errors.${d.last_error}`, { defaultValue: d.last_error }) : "—"}</td>
                     <td className="mono small">{fmtDateTime(d.sent_at)}</td>
                     <td className="num">
-                      {d.status !== "sent" && !d.synthetic && (
+                      {d.status !== "sent" && !d.synthetic && can("admin", "operator") && (
                         <button className="btn btn-sm" onClick={() => retry.mutate(d.id)} disabled={retry.isPending}>
                           <Icon name="refresh" />{t("delivery.retry")}
                         </button>
