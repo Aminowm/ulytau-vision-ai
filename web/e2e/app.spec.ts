@@ -37,7 +37,7 @@ test("журнал нарушений: фильтр, поиск, карточк�
   await login(page, "operator");
   await page.getByRole("link", { name: "Журнал нарушений" }).click();
   await expect(page.getByRole("heading", { name: "Журнал нарушений" })).toBeVisible();
-  await expect(page.getByRole("note")).toContainText("не результаты ИИ");
+  await expect(page.getByRole("note")).toContainText("не реальные события");
   await page.locator("select").first().selectOption("fixed");
   await expect(page).toHaveURL(/status=fixed/);
   const rows = page.locator("tbody tr");

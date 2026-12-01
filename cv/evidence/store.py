@@ -127,3 +127,8 @@ class Store:
                          payload=dict(reason="stream_gap", gap_from=event["observed_at"],
                                       gap_to=None))
             self.record(event)
+
+
+def synthetic_mark(config):
+    """Envelope fields for SYNTHETIC input: `synthetic: true` only when the operator declared it."""
+    return {"synthetic": True} if config.get("synthetic") else {}

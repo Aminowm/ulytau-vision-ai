@@ -20,7 +20,7 @@ describe("бейджи статусов", () => {
   });
   it("тестовые данные помечены", () => {
     wrap(<TestBadge show />);
-    expect(screen.getByText("ТЕСТ")).toBeInTheDocument();
+    expect(screen.getByText("СИНТ/ТЕСТ")).toBeInTheDocument();
   });
   it("казахский интерфейс", async () => {
     await i18n.changeLanguage("kk");

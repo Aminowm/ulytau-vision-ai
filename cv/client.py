@@ -5,6 +5,8 @@ import json
 import re
 from urllib.parse import urlsplit
 
+from cv.evidence.store import synthetic_mark
+
 
 class BackendError(Exception):
     pass
@@ -72,6 +74,8 @@ class Backend:
         if record["type"] == "recognition":
             observation = {field: record[field] for field in ("camera_id", "observed_at", "plate", "evidence")}
             observation.update(observation_id=key, track_id=record["track"]["track_id"])
+            if record.get("synthetic"):
+                observation["synthetic"] = True
             path, batch = "recognitions", {"observations": [observation]}
         else:
             path, batch = "events", {"events": [record]}
@@ -97,7 +101,7 @@ def worker_config(remote, camera, local):
         raise ValueError("incompatible camera configuration")
     cfg = {k: v for k, v in local.items() if k in CALIBRATION}
     cfg.update(camera_id=camera, module=cam["module"], is_active=cam["is_active"],
-               settings_version=settings["version"], source_kind=local["source_kind"],
+               settings_version=settings["version"], source_kind=local["source_kind"], **synthetic_mark(local),
                zones=[dict(id=z["zone_id"], version=z["version"], vertices=z["polygon"])
                       for z in remote["zones"]])
     if cam["module"] == "parking":

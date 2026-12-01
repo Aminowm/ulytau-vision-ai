@@ -8,7 +8,7 @@ from domain.parking_sessions import ParkingSession
 from domain.stillness import Stillness
 from domain.tariff import Tariff
 from domain.yellow_fsm import YellowSettings, YellowVisit
-from cv.evidence.store import event_identifier, identifier, timestamp
+from cv.evidence.store import event_identifier, identifier, synthetic_mark, timestamp
 from cv.plate.kz_format import observed_plate, voting
 
 
@@ -59,7 +59,8 @@ class ZoneVisit:
                      observed_at=timestamp(sample.frame.utc), media_time_ms=sample.frame.ms,
                      source_kind=self.config["source_kind"], time_scale=self.config.get("time_scale", 1),
                      track=dict(track_id=sample.track, bbox=sample.bbox), plate=sample.plate_fields(),
-                     evidence=self.evidence(sample) if evidence is None else evidence, payload=payload)
+                     evidence=self.evidence(sample) if evidence is None else evidence, payload=payload,
+                     **synthetic_mark(self.config))
         self.store.record(event)
 
     def enter(self, first):

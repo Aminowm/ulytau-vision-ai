@@ -61,6 +61,8 @@ class EventEnvelope(BaseModel):
     media_time_ms: int | None = None
     source_kind: Literal["live", "file"]
     time_scale: int = Field(1, ge=1, le=3600)
+    # SYNTHETIC input declared by the operator (worker --synthetic): stored, shown and exported as such
+    synthetic: bool = False
     track: Track | None = None
     plate: Plate | None = None
     evidence: list[EvidenceRef] = Field(default_factory=list, max_length=16)
@@ -87,6 +89,7 @@ class Observation(BaseModel):
     visit_id: str | None = None
     plate: Plate
     evidence: list[EvidenceRef] = Field(default_factory=list, max_length=4)
+    synthetic: bool = False
 
 
 class ObservationBatch(BaseModel):

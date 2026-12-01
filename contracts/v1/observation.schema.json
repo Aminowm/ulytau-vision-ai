@@ -186,6 +186,11 @@
       "maxItems": 4,
       "title": "Evidence",
       "type": "array"
+    },
+    "synthetic": {
+      "default": false,
+      "title": "Synthetic",
+      "type": "boolean"
     }
   },
   "required": [

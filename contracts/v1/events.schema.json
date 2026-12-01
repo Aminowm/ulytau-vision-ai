@@ -270,6 +270,11 @@
       "title": "Time Scale",
       "type": "integer"
     },
+    "synthetic": {
+      "default": false,
+      "title": "Synthetic",
+      "type": "boolean"
+    },
     "track": {
       "anyOf": [
         {

@@ -81,6 +81,15 @@ def _header(text: str) -> str:
     return " ".join(text.split())[:250]
 
 
+def _mark(loc: str, synthetic: bool, subject: str) -> str:
+    """Тема письма по синтетической/тестовой записи всегда начинается с явной пометки."""
+    return f"[{t(loc, 'synthetic_tag')}] {subject}" if synthetic else subject
+
+
+def _mark_body(loc: str, synthetic: bool, body: str) -> str:
+    return t(loc, "test_data") + "\n\n" + body if synthetic else body
+
+
 def build_message(db: Session, d: Delivery) -> EmailMessage:
     s = get_settings()
     loc = d.locale
@@ -94,9 +103,10 @@ def build_message(db: Session, d: Delivery) -> EmailMessage:
         assert v is not None
         plate = plate_label(v.plate_status, v.plate_text, loc)
         place = _place(db, v.camera_id, v.zone_id)
-        msg["Subject"] = _header(t(loc, "mail.yellow.subject", plate=plate, place=place))
-        msg.set_content(t(loc, "mail.yellow.body", plate=plate, place=place, detected=fmt_dt(v.detected_at),
-                          fixed=fmt_dt(v.fixed_at), link=f"{base}/yellow/violations/{v.id}"))
+        msg["Subject"] = _header(_mark(loc, v.synthetic, t(loc, "mail.yellow.subject", plate=plate, place=place)))
+        msg.set_content(_mark_body(loc, v.synthetic, t(loc, "mail.yellow.body", plate=plate, place=place,
+                                   detected=fmt_dt(v.detected_at), fixed=fmt_dt(v.fixed_at),
+                                   link=f"{base}/yellow/violations/{v.id}")))
         # Y5: кадр фиксации (и кроп номера, если есть)
         evs = [e for e, _ in for_visit(db, v.visit_id, event_types=["yellow.fixed"], ok_only=True)]
         _attach(msg, evs)
@@ -110,8 +120,8 @@ def build_message(db: Session, d: Delivery) -> EmailMessage:
                  paid=fmt_duration(ps.paid_ms, loc), amount=ps.amount_kzt, link=f"{base}/cabinet")
         if ps.time_scale and ps.time_scale > 1:
             body = t(loc, "demo_scale", k=f"{ps.time_scale:g}") + "\n\n" + body
-        msg["Subject"] = _header(t(loc, "mail.parking.subject", plate=plate, amount=ps.amount_kzt))
-        msg.set_content(body)
+        msg["Subject"] = _header(_mark(loc, ps.synthetic, t(loc, "mail.parking.subject", plate=plate, amount=ps.amount_kzt)))
+        msg.set_content(_mark_body(loc, ps.synthetic, body))
         # P3: кадры въезда и выезда
         evs = [e for e, _ in for_visit(db, ps.id, kind="frame", ok_only=True)]
         _attach(msg, evs[:1] + evs[-1:] if len(evs) > 1 else evs)
@@ -168,7 +178,7 @@ def process_due(db: Session, limit: int = 20) -> int:
         done += 1
         d.attempts += 1
         d.lease_owner = d.lease_until = None
-        if d.synthetic:
+        if d.synthetic and not s.deliver_synthetic:
             d.status, d.last_error = "failed", "test_data_not_sent"
             d.attempts = s.delivery_max_attempts
             db.commit()

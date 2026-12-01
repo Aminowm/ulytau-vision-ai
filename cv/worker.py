@@ -17,7 +17,7 @@ from cv.bridge import Bridge
 from cv.client import Backend, camera_key
 from cv.detect.yolox import VehicleDetector
 from cv.events import Sample, ZoneVisit
-from cv.evidence.store import Store, event_identifier, identifier, timestamp
+from cv.evidence.store import Store, event_identifier, identifier, synthetic_mark, timestamp
 from cv.ingest.video import Discontinuity, frames
 from cv.plate.kz_format import observed_plate, voting
 from cv.plate.ocr import PlateOCR
@@ -174,7 +174,8 @@ class CameraWorker:
                           type="recognition", camera_id=self.camera, camera_epoch=self.epoch,
                           observed_at=timestamp(frame.utc), media_time_ms=frame.ms,
                           source_kind=self.config["source_kind"], track=dict(track_id=sample.track,
-                          bbox=sample.bbox), plate=sample.plate_fields(), evidence=evidence))
+                          bbox=sample.bbox), plate=sample.plate_fields(), evidence=evidence,
+                          **synthetic_mark(self.config)))
 
     def finish(self, reason):
         for state in self.visits.values():
@@ -259,6 +260,8 @@ def main():
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--file", type=Path)
     inputs.add_argument("--rtsp-env", action="store_true", help="read ULYTAU_RTSP_URL")
+    parser.add_argument("--synthetic", action="store_true",
+                        help="SYNTHETIC input (e.g. deploy/local/synthetic_stop.py): every event is marked synthetic")
     parser.add_argument("--start", type=datetime.fromisoformat, help="file start with UTC offset")
     args = parser.parse_args()
     if args.backend and not args.camera:
@@ -267,6 +270,8 @@ def main():
         parser.error("standalone mode requires --config")
     config = json.loads(args.config.read_text()) if args.config else {}
     config["source_kind"] = "live" if args.rtsp_env else "file"
+    if args.synthetic:
+        config["synthetic"] = True
     source = os.environ["ULYTAU_RTSP_URL"] if args.rtsp_env else str(args.file)
     bridge = None
     if args.backend:

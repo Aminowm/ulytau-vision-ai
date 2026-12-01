@@ -501,6 +501,7 @@ def ingest_event(db: Session, raw: dict[str, Any], *, synthetic: bool = False) -
         zone = db.get(Zone, env.zone_id)
         if zone is None or zone.camera_id != camera.id:
             raise Reject("unknown_zone")
+        synthetic = synthetic or env.synthetic
         ctx = Ctx(db=db, env=env, camera=camera, zone=zone, synthetic=synthetic)
         (handle_yellow if camera.module == "yellow" else handle_parking)(ctx)
         _register_evidence(
@@ -536,6 +537,7 @@ def _log_event(db, prev, env: EventEnvelope, raw, status, reason, synthetic):
 
 
 def ingest_observation(db: Session, obs: Observation, *, synthetic: bool = False) -> EventResult:
+    synthetic = synthetic or obs.synthetic
     if db.query(Recognition).filter_by(observation_id=obs.observation_id).one_or_none():
         return EventResult(event_id=obs.observation_id, status="duplicate")
     camera = db.get(Camera, obs.camera_id)
