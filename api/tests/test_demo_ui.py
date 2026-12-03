@@ -96,7 +96,34 @@ def test_monitor_now_counts_vehicles_in_zone_and_open_sessions(clients):
                 event("visit.entered", zone=zy, visit="mn-1"), event("visit.entered", zone=zy, visit="mn-2"),
                 event("visit.left", zone=zy, visit="mn-2", at=T0 + timedelta(seconds=5)),
                 event("visit.entered", camera="cam-p-01", zone=zp, visit="mn-p1"))
+    # камера ещё не прислала состояние → «сейчас» никого не показываем
+    assert clients["operator"].get("/api/v1/monitor/now").json()["yellow"]["in_zone"] == 0
+    from tests.conftest import WORKER
+    assert clients["admin"].post("/internal/v1/health", json={"camera_id": "cam-y-01", "camera_epoch": 1}, headers=WORKER).status_code == 200
     r = clients["operator"].get("/api/v1/monitor/now").json()
     assert r["yellow"]["in_zone"] == 1
+    post_events(clients["admin"], event("visit.entered", zone=zy, visit="mn-3"),
+                event("visit.uncertain", zone=zy, visit="mn-3", payload={"reason": "track_lost"}))
+    assert clients["operator"].get("/api/v1/monitor/now").json()["yellow"]["in_zone"] == 1   # потерянный трек не «в зоне»
+    # новая эпоха (перезапуск воркера): незакрытый визит прежнего прогона не считается
+    clients["admin"].post("/internal/v1/health", json={"camera_id": "cam-y-01", "camera_epoch": 2}, headers=WORKER)
+    assert clients["operator"].get("/api/v1/monitor/now").json()["yellow"]["in_zone"] == 0
     assert r["parking"]["open_total"] == 1 and r["parking"]["open"][0]["id"] == "mn-p1"
     assert clients["recipient"].get("/api/v1/monitor/now").status_code == 403
+
+
+def test_monitor_now_parking_estimate_live_only_and_review_separate(clients):
+    from datetime import datetime, timezone
+    zp = make_zone(clients["admin"], "cam-p-01")["id"]
+    entry = datetime.now(timezone.utc) - timedelta(minutes=76)
+    post_events(clients["admin"],
+                event("visit.entered", camera="cam-p-01", zone=zp, visit="est-live", at=entry, source_kind="live"),
+                event("visit.entered", camera="cam-p-01", zone=zp, visit="est-file", at=entry),
+                event("visit.entered", camera="cam-p-01", zone=zp, visit="est-lost", at=entry, source_kind="live"),
+                event("visit.uncertain", camera="cam-p-01", zone=zp, visit="est-lost", at=entry + timedelta(seconds=3),
+                      source_kind="live", payload={"reason": "track_lost"}))
+    p = clients["operator"].get("/api/v1/monitor/now").json()["parking"]
+    by = {s["id"]: s for s in p["open"]}
+    assert by["est-live"]["estimate_kzt"] == 200          # 76 мин → 61 платная минута → 2 начатых часа
+    assert by["est-file"]["estimate_kzt"] is None          # время записи ≠ реальное время
+    assert "est-lost" not in by and p["review_open"] == 1  # потеря трека — без суммы и вне «сейчас на парковке»

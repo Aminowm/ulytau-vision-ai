@@ -8,11 +8,15 @@
 	respond @internal 404
 	@docs path /api/docs* /api/openapi.json
 	respond @docs 404
+	@broadcast path /broadcast
+	header @broadcast Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+	@notbroadcast not path /broadcast
+	header @notbroadcast Permissions-Policy "camera=(), microphone=(), geolocation=()"
+
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "same-origin"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 	}
 	request_body {

@@ -27,8 +27,10 @@ export interface Plate {
 
 export interface Camera {
   id: string;
+  demo?: boolean;
   module: Module;
   name: string;
+  city?: string;
   address: string;
   lat: number | null;
   lon: number | null;

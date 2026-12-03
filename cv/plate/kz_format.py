@@ -30,15 +30,34 @@ class Votes:
     def __init__(self, window=12, minimum=2, share=.7):
         self.history = deque(maxlen=window)
         self.minimum, self.share = minimum, share
+        self.reconfirm = False
+        self.candidate = None
+        self.streak = 0
 
     def add(self, raw, confidence, sharpness):
         weight = confidence * sharpness
         self.history.append((normalize(raw), weight if isfinite(weight) and weight > 0 else 0))
 
     def observe(self, reading, ms=None, tracker=None):
+        previous = self.result()
         self.add(reading.raw, reading.confidence if reading.confidence >= .65 else 0.,
                  reading.sharpness)
         plate = self.result()
+        current, weight = self.history[-1]
+        if previous and current and weight > 0 and current != previous:
+            # Historical votes must not hide fresh contradictory evidence.
+            self.reconfirm = True
+        if self.reconfirm:
+            if current and weight > 0:
+                self.streak = self.streak + 1 if current == self.candidate else 1
+                self.candidate = current
+            else:
+                self.streak = 0
+                self.candidate = None
+            if self.streak < self.minimum or current != plate:
+                return None, 0
+            self.reconfirm = False
+            self.candidate, self.streak = None, 0
         support = sum(1 for p, weight in self.history if p and p == plate and weight > 0)
         return plate, support
 

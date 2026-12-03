@@ -22,14 +22,25 @@ const SEV_STYLE: Record<string, { icon: string; cls: string }> = {
 export function useLiveFeed(module?: Module) {
   const qc = useQueryClient();
   const key = ["feed", module ?? "all"];
-  const q = useQuery({ queryKey: key, queryFn: () => api<{ items: FeedItem[] }>("/feed", { params: { module, limit: 50 } }) });
+  // Опрос каждые 5 с — всегда, а не только при ошибке SSE: прокси (например, временный HTTPS-туннель) может принять
+  // соединение SSE, но задерживать события; опрос гарантирует обновление без перезагрузки страницы.
+  const q = useQuery({ queryKey: key, queryFn: () => api<{ items: FeedItem[] }>("/feed", { params: { module, limit: 50 } }),
+    refetchInterval: 5000, refetchIntervalInBackground: false });
   const [live, setLive] = useState(false);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const lastId = useRef<number>(0);
 
   useEffect(() => {
-    if (q.data?.items.length) lastId.current = Math.max(lastId.current, q.data.items[0].id);
-  }, [q.data]);
+    const top = q.data?.items[0]?.id ?? 0;
+    if (top > lastId.current) {
+      if (lastId.current) {   // новое событие пришло опросом: связанные журналы и показатели обновляются сразу
+        void qc.invalidateQueries({ queryKey: [module ?? "yellow"] });
+        if (!module) void qc.invalidateQueries({ queryKey: ["parking"] });
+        void qc.invalidateQueries({ queryKey: ["kpi"] });
+      }
+      lastId.current = top;
+    }
+  }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!q.isSuccess) return;

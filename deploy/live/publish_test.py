@@ -15,7 +15,7 @@ import av
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def publish(clip, url, fps, width, deadline, stop_at=None):
+def publish(clip, url, fps, width, deadline, stop_at=None, ready=None, stop_event=None):
     sent = 0
     with av.open(url, "w", format="flv") as out:
         enc = out.add_stream("libx264", rate=fps)
@@ -31,9 +31,13 @@ def publish(clip, url, fps, width, deadline, stop_at=None):
                     img.pts, img.time_base = sent, Fraction(1, fps)
                     for packet in enc.encode(img):
                         out.mux(packet)
+                        if ready is not None:
+                            ready.set()
                     sent += 1
                     time.sleep(max(0, start + sent / fps - time.monotonic()))
                     now = time.monotonic() - start
+                    if stop_event is not None and stop_event.is_set():
+                        return sent
                     if (deadline and now >= deadline) or (stop_at and now >= stop_at):
                         return sent
 

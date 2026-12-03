@@ -87,6 +87,7 @@ class Camera(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)  # cam-y-01
     module: Mapped[str] = mapped_column(String(8))  # yellow | parking
     name: Mapped[str] = mapped_column(String(128))
+    city: Mapped[str] = mapped_column(String(64), default="", server_default="")
     address: Mapped[str] = mapped_column(String(255), default="")
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     lon: Mapped[float | None] = mapped_column(Float, nullable=True)

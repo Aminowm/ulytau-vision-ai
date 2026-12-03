@@ -59,6 +59,24 @@ class CropTests(unittest.TestCase):
             self.assertFalse(reader.read_vehicle(self.image, boxes, 0).raw)
         reader.read_line.assert_not_called()
 
+    def test_baseline_internal_plate_shared_by_two_vehicles_is_rejected(self):
+        # The plate is fully inside the first vehicle crop, but its centre is
+        # also inside a second detected car (including an untracked detection).
+        reader = PlateOCR.__new__(PlateOCR)
+        reader.regions = Mock(return_value=[np.float32([[20, 25], [60, 25], [60, 40], [20, 40]])])
+        reader.read_line = Mock(return_value=Reading('123ABC20', .99, 10))
+        result = reader.read_vehicle(self.image, self.boxes + [[58, 40, 108, 67]], 0)
+        self.assertFalse(result.raw)
+        reader.read_line.assert_not_called()
+
+    def test_baseline_internal_plate_with_unique_owner_is_kept(self):
+        reader = PlateOCR.__new__(PlateOCR)
+        reader.regions = Mock(return_value=[np.float32([[20, 25], [60, 25], [60, 40], [20, 40]])])
+        reader.read_line = Mock(return_value=Reading('123ABC20', .99, 10))
+        result = reader.read_vehicle(self.image, self.boxes + [[150, 20, 195, 80]], 0)
+        self.assertEqual(result.raw, '123ABC20')
+        reader.read_line.assert_called_once()
+
     def test_tilted_plate_keeps_all_four_corners_under_cyclic_reordering(self):
         q = np.float32([[65, 10], [195, 37], [163, 65], [10, 44]])
         image = self.image.copy()

@@ -128,8 +128,19 @@ def parking(db: Session, *, from_: str | None, to: str | None) -> dict[str, Any]
     # Загрузка по часам суток: средняя занятость (машино-минуты в этот час / число дней периода)
     minutes = [0.0] * 24
     days: set[date] = set()
-    for s in rows:
+    # The billing journal is selected by entry date. Occupancy is an interval:
+    # include cars entering before the period, and never count time outside it.
+    occupancy_rows = db.query(ParkingSession).filter(ParkingSession.status == "closed")
+    if period.start:
+        occupancy_rows = occupancy_rows.filter(ParkingSession.exit_at > period.start)
+    if period.end:
+        occupancy_rows = occupancy_rows.filter(ParkingSession.entry_at < period.end)
+    for s in occupancy_rows:
         a, b = s.entry_at.astimezone(tz), s.exit_at.astimezone(tz)
+        if period.start:
+            a = max(a, period.start)
+        if period.end:
+            b = min(b, period.end)
         cur = a
         while cur < b:
             nxt = min(b, cur.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1))

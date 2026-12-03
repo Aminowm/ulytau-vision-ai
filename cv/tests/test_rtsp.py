@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from fractions import Fraction
 from pathlib import Path
+from threading import Event
 
 import av
 
@@ -60,8 +61,9 @@ class RTSPTests(unittest.TestCase):
                     self.fail("loopback server startup timed out")
                 url = f"rtsp://127.0.0.1:{port}/test"
                 with ThreadPoolExecutor(max_workers=1) as pool:
-                    publisher = pool.submit(publish, os.environ["ULYTAU_TEST_CLIP"], url)
-                    time.sleep(1.5)
+                    ready = Event()
+                    publisher = pool.submit(publish, os.environ["ULYTAU_TEST_CLIP"], url, ready)
+                    self.assertTrue(ready.wait(timeout=10), "RTSP publisher did not mux first packet")
                     with closing(frames(url, live=True, interval_ms=150)) as stream:
                         received = list(itertools.islice(stream, 4))
                     publisher.result()

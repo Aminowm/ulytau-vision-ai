@@ -49,6 +49,12 @@ def user(u: User) -> dict[str, Any]:
     }
 
 
+def _is_demo(camera_id: str) -> bool:
+    from .services.demo import UPLOAD_CAMERA, demo_cameras
+
+    return camera_id in demo_cameras() or camera_id in UPLOAD_CAMERA.values()
+
+
 def camera(c: Camera, zones_count: int | None = None) -> dict[str, Any]:
     status = "unknown"
     if c.last_seen_at is not None:
@@ -60,10 +66,12 @@ def camera(c: Camera, zones_count: int | None = None) -> dict[str, Any]:
         "id": c.id,
         "module": c.module,
         "name": c.name,
+        "city": c.city or "",
         "address": c.address,
         "lat": c.lat,
         "lon": c.lon,
         "is_active": c.is_active,
+        "demo": _is_demo(c.id),   # камера записей (резервная демонстрация) — не показывается в мониторинге LIVE
         "status": status,
         "last_seen_at": iso(c.last_seen_at),
         "health": c.health,
@@ -206,7 +214,16 @@ def feed(f: FeedItem) -> dict[str, Any]:
     }
 
 
-def delivery(d: Delivery) -> dict[str, Any]:
+def mask_address(address: str) -> str:
+    """Адрес получателя для не-администраторов: первый символ и домен (персональные данные не показываются)."""
+    local, at, domain = (address or "").partition("@")
+    if not at:
+        return "***"
+    return f"{local[:1]}***@{domain}"
+
+
+def delivery(d: Delivery, reveal: bool = True) -> dict[str, Any]:
+    """reveal=False — для ролей кроме admin: адрес маскируется (ведущие и жюри видят только статус доставки)."""
     return {
         "id": d.id,
         "event_id": d.event_id,
@@ -215,7 +232,7 @@ def delivery(d: Delivery) -> dict[str, Any]:
         "object_id": d.object_id,
         "channel": d.channel,
         "recipient_id": d.recipient_id,
-        "address": d.address,
+        "address": d.address if reveal else mask_address(d.address),
         "status": d.status,
         "attempts": d.attempts,
         "last_error": d.last_error,

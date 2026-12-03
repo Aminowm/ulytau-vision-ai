@@ -8,30 +8,33 @@ import { Icon } from "../../components/Icon";
 import { ErrorBox, Loading, PageHead, useErrorText } from "../../components/ui";
 import { fmtDateTime } from "../../lib/format";
 import { enabledModules, PRODUCT, uiMode } from "../../lib/mode";
+import { CameraSourcePanel } from "./CameraSource";
 
 interface Form {
   id: string;
   module: "yellow" | "parking";
   name: string;
+  city: string;
   address: string;
   lat: string;
   lon: string;
 }
 
-const blank: Form = { id: "", module: uiMode() === "parking" ? "parking" : "yellow", name: "", address: "", lat: "", lon: "" };
+const blank: Form = { id: "", module: uiMode() === "parking" ? "parking" : "yellow", name: "", city: "", address: "", lat: "", lon: "" };
 
 export function CamerasPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const errText = useErrorText();
-  const cams = useQuery({ queryKey: ["cameras"], queryFn: () => api<{ items: Camera[] }>("/cameras") });
+  const cams = useQuery({ queryKey: ["cameras"], queryFn: () => api<{ items: Camera[] }>("/cameras"), refetchInterval: 5000 });
   const [form, setForm] = useState<Form | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sourceFor, setSourceFor] = useState<string | null>(null);
 
   const save = useMutation({
     mutationFn: (f: Form) => {
-      const body = { name: f.name, address: f.address, lat: f.lat ? Number(f.lat) : null, lon: f.lon ? Number(f.lon) : null };
+      const body = { name: f.name, city: f.city, address: f.address, lat: f.lat ? Number(f.lat) : null, lon: f.lon ? Number(f.lon) : null };
       return editing ? api(`/cameras/${editing}`, { method: "PATCH", body }) : api("/cameras", { method: "POST", body: { ...body, id: f.id, module: f.module } });
     },
     onSuccess: () => {
@@ -90,6 +93,10 @@ export function CamerasPage() {
                 <input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </label>
               <label className="field">
+                <span>{t("camera.city")}</span>
+                <input className="input" maxLength={64} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+              </label>
+              <label className="field">
                 <span>{t("common.address")}</span>
                 <input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
               </label>
@@ -110,6 +117,7 @@ export function CamerasPage() {
           </form>
         </div>
       )}
+      {sourceFor && <CameraSourcePanel key={sourceFor} cameraId={sourceFor} onClose={() => setSourceFor(null)} />}
       <div className="card">
         {cams.isLoading && <Loading />}
         {cams.error && <div className="card-body"><ErrorBox error={cams.error} /></div>}
@@ -133,7 +141,7 @@ export function CamerasPage() {
                     <td className="mono">{c.id}</td>
                     <td>
                       <strong>{c.name}</strong>
-                      <div className="small muted">{c.address}</div>
+                      <div className="small muted">{[c.city, c.address].filter(Boolean).join(" · ")}</div>
                     </td>
                     <td><span className={`badge ${c.module === "yellow" ? "b-yellow" : "b-parking"}`}>{c.module === "yellow" ? "Yellow Line Guard" : "Smart Parking"}</span></td>
                     <td>
@@ -147,7 +155,11 @@ export function CamerasPage() {
                         <Icon name="pin" />
                         {t("camera.edit_zones")}
                       </Link>{" "}
-                      <button className="btn btn-sm" onClick={() => { setEditing(c.id); setError(null); setForm({ id: c.id, module: c.module, name: c.name, address: c.address, lat: c.lat?.toString() ?? "", lon: c.lon?.toString() ?? "" }); }}>
+                      <button className="btn btn-sm" onClick={() => { setSourceFor(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                        <Icon name="video" />
+                        {t("source.button")}
+                      </button>{" "}
+                      <button className="btn btn-sm" onClick={() => { setEditing(c.id); setError(null); setForm({ id: c.id, module: c.module, name: c.name, city: c.city ?? "", address: c.address, lat: c.lat?.toString() ?? "", lon: c.lon?.toString() ?? "" }); }}>
                         <Icon name="edit" />
                       </button>{" "}
                       <button className="btn btn-sm" onClick={() => toggle.mutate(c)}>{c.is_active ? t("common.inactive") : t("common.active")}</button>

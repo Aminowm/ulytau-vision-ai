@@ -10,6 +10,7 @@ LOCALES = ("ru", "kk")
 
 T: dict[str, dict[str, str]] = {
     "ru": {
+        "mail.review_required": "Требуется ручная проверка: доказательства неполны или номер не подтверждён на обоих кадрах. Это оповещение не является решением о штрафе.",
         "app": "Ulytau Vision",
         "status.detected": "обнаружено",
         "status.resolved": "устранено",
@@ -75,6 +76,7 @@ T: dict[str, dict[str, str]] = {
         "dur.s": "с",
     },
     "kk": {
+        "mail.review_required": "Қолмен тексеру қажет: дәлелдер толық емес немесе нөмір екі кадрда да расталмаған. Бұл хабарлама айыппұл туралы шешім емес.",
         "app": "Ulytau Vision",
         "status.detected": "анықталды",
         "status.resolved": "жойылды",

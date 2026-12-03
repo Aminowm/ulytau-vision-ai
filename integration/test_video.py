@@ -164,10 +164,10 @@ def test_video_to_authenticated_journal(module, scale, origin, anpr, clients, ap
     detail = operator.get(f"{path}/{visit_id}").json()
     entry = "2024-01-03T00:00:06.667Z"
     if module == "parking":
-        exit_at = "2024-01-03T00:00:10.000Z"  # last inside
+        exit_at = "2024-01-03T00:00:10.417Z"  # first confirmed outside frame
         assert detail["status"] == "closed"
         assert (detail["entry_at"], detail["exit_at"]) == (entry, exit_at)
-        assert detail["real_duration_ms"] == 3333
+        assert detail["real_duration_ms"] == 3750
         assert detail["amount_kzt"] == (0 if scale == 1 else 100)
         assert detail["calculation"]["matches_stored"]
         cabinet = clients["recipient"].get(f"/api/v1/cabinet/records/{visit_id}").json()

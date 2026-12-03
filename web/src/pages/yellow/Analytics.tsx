@@ -7,6 +7,7 @@ import { BarList, ChartOrTable, ColumnChart, Heatmap, Legend, useStatusSeries } 
 import { Icon } from "../../components/Icon";
 import { ErrorBox, Kpi, Loading, PageHead, PeriodFields } from "../../components/ui";
 import { fmtDateTime, fmtPct, todayLocal } from "../../lib/format";
+import { ViolationMap } from "../../components/ViolationMap";
 import { CameraSelect, useFilterParams } from "./Violations";
 
 function bucketLabel(b: string, g: string) {
@@ -154,6 +155,8 @@ export function YellowAnalyticsPage() {
                       <BarList data={a.by_camera} label={(c) => c.name} value={(c) => c.total} color="var(--viz-seq)" />
                     </div>
                   )}
+                  <h3 style={{ margin: "18px 0 8px" }}>{t("analytics.map")}</h3>
+                  <ViolationMap rows={a.by_camera} />
                 </div>
               </div>
             </div>

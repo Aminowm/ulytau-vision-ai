@@ -48,7 +48,8 @@ def verify(api, module, zone, start, scale):
     parking = module == "parking"
     url = "/api/v1/parking/sessions" if parking else "/api/v1/yellow/visits"
     entry = start + timedelta(milliseconds=6667)
-    end = start + timedelta(milliseconds=10000 if parking else 10417)
+    # P: выезд — первый кадр подтверждённой серии вне зоны (FINAL_CV_REPORT.md), как и уход из зоны Y
+    end = start + timedelta(milliseconds=10417)
     entry_field, end_field = ("entry_at", "exit_at") if parking else ("entered_at", "left_at")
     rows = api.get(url, params={"zone": zone, "from": start.isoformat(), "limit": 100}).raise_for_status().json()["items"]
     hits = [r for r in rows if r["zone"]["id"] == zone and r[entry_field]
@@ -57,7 +58,7 @@ def verify(api, module, zone, start, scale):
     item = api.get(f"{url}/{hits[0]['id']}").raise_for_status().json()
     require(datetime.fromisoformat(item[end_field]) == end, "Не совпало время выезда.")
     if parking:
-        require(item["real_duration_ms"] == 3333 and item["duration_ms"] == 3333 * scale
+        require(item["real_duration_ms"] == 3750 and item["duration_ms"] == 3750 * scale
                 and item["amount_kzt"] == (0 if scale == 1 else 100) and item["calculation"]["matches_stored"],
                 "Сумма или длительность расходится с контрольным расчётом.")
     else:
@@ -71,7 +72,7 @@ def verify(api, module, zone, start, scale):
             require(image.format == "JPEG" and image.size == (3840, 2160), "Неверный формат кадра.")
             image.load()
     if parking:
-        print(f"Smart Parking: closed, 3333 мс, {item['amount_kzt']} ₸, ×{scale}. "
+        print(f"Smart Parking: closed, 3750 мс, {item['amount_kzt']} ₸, ×{scale}. "
               f"{origin}/parking/sessions/{item['id']}", flush=True)
     else:
         print(f"Yellow Line Guard: passed, 3750 мс. {origin}/yellow/visits", flush=True)

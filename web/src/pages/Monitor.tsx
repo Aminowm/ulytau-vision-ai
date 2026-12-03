@@ -17,7 +17,7 @@ import { CameraPreview } from "../components/CameraPreview";
 function useMonitorNow() {
   return useQuery({
     queryKey: ["kpi", "monitor-now"],
-    queryFn: () => api<{ yellow: { in_zone: number }; parking: { open_total: number; open: ParkingSession[] } }>("/monitor/now"),
+    queryFn: () => api<{ yellow: { in_zone: number }; parking: { open_total: number; review_open?: number; open: (ParkingSession & { estimate_kzt?: number | null })[] } }>("/monitor/now"),
     refetchInterval: 15_000,
   });
 }
@@ -26,7 +26,10 @@ function CameraWall({ module }: { module?: Module }) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const cams = useQuery({ queryKey: ["cameras"], queryFn: () => api<{ items: Camera[] }>("/cameras"), refetchInterval: 15_000 });
-  const items = (cams.data?.items ?? []).filter((c) => c.is_active && (!module || c.module === module));
+  // Мониторинг — только камеры прямого эфира; записи (резервная демонстрация) — в разделе «Свои записи»
+  const items = (cams.data?.items ?? []).filter((c) => c.is_active && !c.demo && (!module || c.module === module));
+  const silent = items.filter((c) => c.status !== "online");
+  const noZone = items.filter((c) => (c.zones_count ?? 0) === 0);
   return (
     <div className="card">
       <div className="card-head">
@@ -39,7 +42,25 @@ function CameraWall({ module }: { module?: Module }) {
           </Link>
         )}
       </div>
-      <div className="card-body">
+      <div className="card-body stack">
+        {cams.data && items.length > 0 && (() => {
+          const on = items.filter((c) => c.status === "online").length;
+          return <div className={`banner ${on ? "banner-ok" : "banner-info"}`} data-testid="live-summary" role="status">
+            {on ? t("monitor.live_on", { n: on, total: items.length }) : t("monitor.live_none")}
+          </div>;
+        })()}
+        {noZone.length > 0 && (
+          <div className="banner banner-error row wrap" data-testid="zone-missing" style={{ justifyContent: "space-between" }}>
+            <span><strong>{noZone.map((c) => c.name).join(", ")}:</strong> {t("zone_gate.text")}</span>
+            {can("admin") && <Link className="btn btn-sm" to={`/admin/cameras/${encodeURIComponent(noZone[0].id)}/zones`}>{t("zone_gate.action")}</Link>}
+          </div>
+        )}
+        {silent.length > 0 && (
+          <div className="banner banner-info row wrap" data-testid="no-signal" style={{ justifyContent: "space-between" }}>
+            <span>{t("monitor.no_signal", { names: silent.map((c) => c.name).join(", ") })}</span>
+            {can("admin") && <Link className="btn btn-sm btn-primary" to={`/connect?camera=${encodeURIComponent(silent[0].id)}`}>{t("monitor.connect_camera")}</Link>}
+          </div>
+        )}
         {cams.isLoading && <Loading />}
         {cams.error && <ErrorBox error={cams.error} />}
         {cams.data && !items.length && (
@@ -47,7 +68,7 @@ function CameraWall({ module }: { module?: Module }) {
             icon="camera"
             title={t("monitor.no_cameras")}
             hint={t("monitor.no_cameras_hint")}
-            action={can("admin") ? <Link className="btn btn-sm" to="/admin/cameras">{t("camera.new")}</Link> : undefined}
+            action={can("admin") ? <Link className="btn btn-primary" to="/connect" data-testid="connect-cta">{t("monitor.connect_camera")}</Link> : undefined}
           />
         )}
         {items.length > 0 && (
@@ -222,6 +243,7 @@ function ParkingSection({ today }: { today: string }) {
             </Link>
           </div>
           {open.isLoading && <Loading />}
+          {(live.data?.parking.review_open ?? 0) > 0 && <div className="banner banner-info small" data-testid="review-open" style={{ margin: 12 }}>{t("monitor.p_review_open", { n: live.data!.parking.review_open })}</div>}
           {open.data && !open.data.items.length && <Empty icon="parking" title={t("monitor.p_nobody")} hint={t("monitor.p_nobody_hint")} />}
           {open.data && open.data.items.length > 0 && (
             <ul className="parked">
@@ -237,6 +259,7 @@ function ParkingSection({ today }: { today: string }) {
                   {/* текущая длительность имеет смысл только для живого потока; у записи время — время ролика */}
                   <span className="mono small num">
                     {s.source_kind === "live" && s.entry_at ? fmtDuration(Math.max(0, now - new Date(s.entry_at).getTime()), t) : <span className="badge b-closed">{t("monitor.p_from_file")}</span>}
+                    {s.estimate_kzt != null && <div className="small" data-testid="estimate" title={t("monitor.p_estimate_hint")}>{t("monitor.p_estimate")}: <strong>{fmtKzt(s.estimate_kzt)}</strong></div>}
                   </span>
                   <span className="small faint mono" style={{ gridColumn: "1 / -1" }}>
                     {t("parking.entry")}: {fmtDateTime(s.entry_at)}
@@ -264,6 +287,10 @@ export function MonitorPage() {
         title={t("monitor.title")}
         sub={`${t("monitor.today")}: ${today.split("-").reverse().join(".")} · ${t("monitor.sub")}`}
       />
+      <div className="grid grid-main-side" data-module={single} style={{ marginBottom: 16 }}>
+        <CameraWall module={single} />
+        <FeedList module={single} />
+      </div>
       {mods.map((m) => (
         <section key={m} data-module={m} aria-label={PRODUCT[m]}>
           {mode === "both" && (
@@ -275,10 +302,6 @@ export function MonitorPage() {
           {m === "yellow" ? <YellowSection today={today} /> : <ParkingSection today={today} />}
         </section>
       ))}
-      <div className="grid grid-main-side" data-module={single}>
-        <CameraWall module={single} />
-        <FeedList module={single} />
-      </div>
     </>
   );
 }

@@ -34,12 +34,13 @@ export function qs(params?: Params): string {
 
 export async function api<T>(
   path: string,
-  opts: { method?: string; body?: unknown; params?: Params; headers?: Record<string, string>; form?: FormData } = {},
+  opts: { method?: string; body?: unknown; params?: Params; headers?: Record<string, string>; form?: FormData; raw?: Blob } = {},
 ): Promise<T> {
   const method = opts.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json", ...opts.headers };
   let body: BodyInit | undefined;
   if (opts.form) body = opts.form;
+  else if (opts.raw) body = opts.raw;   // двоичные данные как есть (Content-Type задаёт вызывающий)
   else if (opts.body !== undefined) {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(opts.body);

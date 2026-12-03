@@ -99,6 +99,10 @@ class ZoneVisit:
         if self.visit and isinstance(self.model, YellowVisit) and not self.model.closed and not self.missing:
             if self.suspended is None:
                 self.suspended = self.last
+                if self.model.state == "in_zone":
+                    # Before detection, 120 seconds must be continuously observed.
+                    # An occlusion cannot contribute unobserved stillness time.
+                    self.motion = Stillness(**self.config.get("motion", {}))
             return
         self.interrupt(reason, at_frame)
 
@@ -162,6 +166,9 @@ class ZoneVisit:
     def leave(self, first_outside):
         end = self.last_inside
         if isinstance(self.model, ParkingSession):
+            # The first confirmed outside observation is the witnessed exit.
+            # The preceding inside frame only bounds the crossing from below.
+            end = first_outside
             result = self.model.close(end.frame.ms)
             self.departure_view = dict(status="closed" if result.charge else "uncertain",
                                        duration_ms=result.real_duration_ms, time_scale=result.time_scale,
@@ -181,7 +188,7 @@ class ZoneVisit:
         if isinstance(self.model, YellowVisit):
             self.departure_view = dict(status="passed" if self.model.state == "in_zone" else self.model.state,
                                        still_ms=None)
-        left = end if self.config["module"] == "parking" else first_outside
+        left = first_outside
         elapsed = left.frame.utc - datetime.fromisoformat(self.entry[1])
         duration_ms = elapsed // timedelta(milliseconds=1)
         self.emit("visit.left", left, dict(entered_at=self.entry[1], left_at=timestamp(left.frame.utc),

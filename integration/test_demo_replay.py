@@ -43,7 +43,7 @@ def test_separate_replays(tmp_path):
                        for module in ("yellow", "parking")]
             yellow, parking = [job.result() for job in results]
             wall = time.perf_counter()-start
-        assert "passed, 3750" in yellow and "closed, 3333" in parking
+        assert "passed, 3750" in yellow and "closed, 3750" in parking
         import json
         stats = [json.loads(next(l for l in out.splitlines() if l.startswith("{"))) for out in (yellow, parking)]
         assert all(s["frames"] == 38 and s["preview_frames"] > 2 for s in stats)

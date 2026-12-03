@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import socket
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..db import SessionLocal
 from ..i18n import fmt_dt, fmt_duration, plate_label, t
-from ..models import Camera, Delivery, Evidence, ParkingSession, YellowViolation, Zone, utcnow
+from ..models import Camera, Delivery, Evidence, IngestedEvent, ParkingSession, Recipient, YellowViolation, Zone, utcnow
 from .evidence import for_visit
 from .ingest import Reject, safe_evidence_path
 
@@ -62,7 +63,9 @@ def _attach(msg: EmailMessage, evs: list[Evidence]) -> None:
         try:
             data = safe_evidence_path(ev.path).read_bytes()
         except (Reject, OSError):
-            continue
+            raise ValueError("evidence_unavailable") from None
+        if ev.integrity != "ok" or (ev.sha256 and hashlib.sha256(data).hexdigest() != ev.sha256):
+            raise ValueError("evidence_integrity_failed")
         msg.add_attachment(data, maintype="image", subtype="jpeg", filename=f"{ev.kind}-{ev.id}.jpg")
 
 
@@ -104,11 +107,14 @@ def build_message(db: Session, d: Delivery) -> EmailMessage:
         plate = plate_label(v.plate_status, v.plate_text, loc)
         place = _place(db, v.camera_id, v.zone_id)
         msg["Subject"] = _header(_mark(loc, v.synthetic, t(loc, "mail.yellow.subject", plate=plate, place=place)))
-        msg.set_content(_mark_body(loc, v.synthetic, t(loc, "mail.yellow.body", plate=plate, place=place,
+        body = t(loc, "mail.yellow.body", plate=plate, place=place,
                                    detected=fmt_dt(v.detected_at), fixed=fmt_dt(v.fixed_at),
-                                   link=f"{base}/yellow/violations/{v.id}")))
+                                   link=f"{base}/yellow/violations/{v.id}")
+        if not v.evidence_complete:
+            body = t(loc, "mail.review_required") + "\n\n" + body
+        msg.set_content(_mark_body(loc, v.synthetic, body))
         # Y5: кадр фиксации (и кроп номера, если есть)
-        evs = [e for e, _ in for_visit(db, v.visit_id, event_types=["yellow.fixed"], ok_only=True)]
+        evs = [e for e, _ in for_visit(db, v.visit_id, event_types=["yellow.detected", "yellow.fixed"], ok_only=True)]
         _attach(msg, evs)
     elif d.object_type == "parking_session":
         ps = db.get(ParkingSession, d.object_id)
@@ -123,8 +129,17 @@ def build_message(db: Session, d: Delivery) -> EmailMessage:
         msg["Subject"] = _header(_mark(loc, ps.synthetic, t(loc, "mail.parking.subject", plate=plate, amount=ps.amount_kzt)))
         msg.set_content(_mark_body(loc, ps.synthetic, body))
         # P3: кадры въезда и выезда
-        evs = [e for e, _ in for_visit(db, ps.id, kind="frame", ok_only=True)]
-        _attach(msg, evs[:1] + evs[-1:] if len(evs) > 1 else evs)
+        evs = [e for e, _ in for_visit(db, ps.id, kind="frame")]
+        boundaries = []
+        for at in (ps.entry_at, ps.exit_at):
+            matches = [e for e in evs if at is not None and e.captured_at is not None
+                       and e.camera_id == ps.camera_id and abs((e.captured_at-at).total_seconds()) <= .001]
+            if not matches:
+                raise ValueError("parking_boundary_evidence_missing")
+            boundaries.append(matches[0])
+        if boundaries[0].id == boundaries[1].id:
+            raise ValueError("parking_boundary_evidence_not_distinct")
+        _attach(msg, boundaries)
     else:
         raise ValueError(d.object_type)
     return msg
@@ -160,7 +175,25 @@ def _demo_object(db: Session, d: Delivery) -> bool:
     return obj is not None and (obj.camera_id in cams or obj.camera_id.endswith("-demo"))
 
 
-def process_due(db: Session, limit: int = 20) -> int:
+def blocked_reason(db: Session, d: Delivery) -> str | None:
+    """Recheck authority and event scope at send time, including a manual retry."""
+    s = get_settings()
+    recipient = db.get(Recipient, d.recipient_id)
+    if (not recipient or not recipient.is_active or recipient.module != d.module
+            or recipient.channel != d.channel or recipient.address.strip().lower() != d.address.strip().lower()):
+        return "recipient_changed_or_disabled"
+    if not s.recipient_allowed(d.address):
+        return "recipient_not_allowed"
+    event = db.get(IngestedEvent, d.event_id)
+    if s.delivery_not_before and (not event or event.observed_at < s.delivery_not_before):
+        return "event_before_delivery_window"
+    cameras = {c.strip() for c in s.delivery_camera_ids.split(',') if c.strip()}
+    if cameras and (not event or event.camera_id not in cameras):
+        return "camera_outside_delivery_window"
+    return None
+
+
+def process_due(db: Session, limit: int = 20, *, delivery_ids: list[int] | None = None) -> int:
     """Отправить задания, срок которых наступил. Возвращает число обработанных этим процессом."""
     s = get_settings()
     now = utcnow()
@@ -168,6 +201,7 @@ def process_due(db: Session, limit: int = 20) -> int:
         i for (i,) in db.query(Delivery.id)
         .filter(
             Delivery.next_attempt_at <= now,
+            Delivery.id.in_(delivery_ids) if delivery_ids is not None else True,
             or_(Delivery.lease_until.is_(None), Delivery.lease_until < now),
             or_(Delivery.status == "pending",
                 (Delivery.status == "failed") & (Delivery.attempts < s.delivery_max_attempts)),
@@ -196,6 +230,11 @@ def process_due(db: Session, limit: int = 20) -> int:
             # Демонстрационный прогон (панель M19): во внешний канал не уходит никогда, в т. ч. после «повторить»
             d.status, d.last_error = "failed", "demo_not_sent"
             d.attempts = s.delivery_max_attempts
+            db.commit()
+            continue
+        reason = blocked_reason(db, d)
+        if reason:
+            d.status, d.last_error, d.attempts = "failed", reason, s.delivery_max_attempts
             db.commit()
             continue
         transport = _transport

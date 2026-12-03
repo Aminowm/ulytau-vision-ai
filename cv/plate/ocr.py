@@ -111,13 +111,16 @@ class PlateOCR(LineReader):
         h, w = vehicle.shape[:2]
         parts, candidates = [], []
         for quad in self.regions(vehicle):
+            # Ownership must be unique even when all text corners fit inside
+            # this crop: overlapping cars may contain the same plate pixels.
+            if boxes is not None and ambiguous_owner(quad, boxes, index):
+                continue
             if boxes is not None and ((quad < 0).any() or (quad > (w-1, h-1)).any()):
                 # DBNet pads observed text contours. Read the actual pixels across a
                 # vehicle boundary only when still on-sensor and owned by this car.
                 points = quad + origin
                 ih, iw = image.shape[:2]
-                if ((points < 0).any() or (points > (iw-1, ih-1)).any()
-                        or ambiguous_owner(quad, boxes, index)):
+                if (points < 0).any() or (points > (iw-1, ih-1)).any():
                     continue
                 crop = rectify(image, points)
             else:

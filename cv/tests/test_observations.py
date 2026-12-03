@@ -47,7 +47,9 @@ class TrackTests(unittest.TestCase):
         registry.match([], 100)
         same, _ = registry.match([sample(2, .1, 200)], 200)
         self.assertEqual(same, ids)
-        other, _ = registry.match([sample(2, .1, 300, "321ABC20")], 300)
+        weak, _ = registry.match([sample(2, .1, 300, "321ABC20")], 300)
+        self.assertEqual(weak, same)
+        other, _ = registry.match([sample(2, .1, 400, "321ABC20")], 400)
         self.assertNotEqual(other, same)
         _, expired = registry.match([], 3000)
         self.assertEqual(expired, set(ids + other))
@@ -116,16 +118,16 @@ class ZoneRecordTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.record({**event, "payload": {}})
 
-    def test_parking_uses_last_inside_and_preserves_entry(self):
+    def test_parking_uses_first_outside_and_preserves_entry(self):
         self.config.update(module="parking", free_ms=500)
         state = self.state()
         for at, inside in ((0, False), (100, True), (200, True), (601, True),
                            (800, False), (900, False)):
             state.observe(self.sample(at, inside))
         event, = self.records("parking.session_closed")
-        self.assertEqual(event["payload"]["paid_ms"], 1)
+        self.assertEqual(event["payload"]["paid_ms"], 200)
         self.assertEqual(event["payload"]["amount_kzt"], 100)
-        self.assertEqual(event["media_time_ms"], 601)
+        self.assertEqual(event["media_time_ms"], 800)
         self.assertEqual(len(event["evidence"]), 2)
 
     def test_restart_preserves_one_visit_without_billing_the_gap(self):
@@ -143,7 +145,7 @@ class ZoneRecordTests(unittest.TestCase):
         self.assertEqual(len(self.records("visit.entered")), 1)
         left, = self.records("visit.left")
         self.assertEqual(left["visit_id"], prior["visit"])
-        self.assertEqual(left["payload"]["duration_ms"], 900)
+        self.assertEqual(left["payload"]["duration_ms"], 1100)
         self.assertEqual(self.store.parked("test", 2), [])
         self.assertFalse(self.records("parking.session_closed"))
 
@@ -163,4 +165,4 @@ class ZoneRecordTests(unittest.TestCase):
         self.store.recover("test")
         gaps = [e for e in self.records("visit.uncertain") if e["payload"]["reason"] == "stream_gap"]
         self.assertEqual(len(gaps), 1)
-        self.assertEqual(self.records("visit.left")[0]["media_time_ms"], 200)
+        self.assertEqual(self.records("visit.left")[0]["media_time_ms"], 5000)

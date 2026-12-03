@@ -27,6 +27,7 @@ from ..models import (
     Camera,
     CabinetRecord,
     Evidence,
+    EvidenceLink,
     IngestedEvent,
     ParkingSession,
     Recipient,
@@ -120,6 +121,10 @@ def _register_evidence(
         full = safe_evidence_path(ref.path)
         existing = db.get(Evidence, ref.evidence_id)
         if existing is not None:
+            if (existing.camera_id != camera_id or existing.module != module
+                    or existing.kind != ref.kind or existing.path != ref.path
+                    or existing.captured_at != ref.captured_at or existing.sha256 != ref.sha256):
+                raise Reject("evidence_identity_conflict")
             evidence_links.link(db, existing, ref_id=event_id or f"rec:{recognition_id}",
                                 event_type=event_type or "unknown", visit_id=visit_id, module=module)
             out.append(existing)
@@ -211,10 +216,22 @@ def _feed_yellow(c: Ctx, kind: str, severity: str, violation: YellowViolation | 
 
 def _evidence_complete(db: Session, v: YellowViolation) -> bool:
     """Y4: кадр в момент обнаружения и кадр в момент фиксации, оба на месте, номер прочитан."""
-    if v.plate_status != "read":
+    if v.plate_status != "read" or not v.fixed_at or v.fixed_at <= v.detected_at:
         return False
-    types = evidence_links.event_types_for(db, v.visit_id, kind="frame")
-    return "yellow.detected" in types and "yellow.fixed" in types
+    frames = []
+    for ref, at in ((v.detected_event_id, v.detected_at), (v.final_event_id, v.fixed_at)):
+        event = db.get(IngestedEvent, ref)
+        plate = (event.envelope.get("plate") or {}) if event else {}
+        if (not event or event.status != "accepted" or plate.get("status") != "read"
+                or normalize_plate(plate.get("text")) != v.plate_norm
+                or event.envelope.get("payload", {}).get("evidence_incomplete")):
+            return False
+        candidates = db.query(Evidence).join(EvidenceLink, EvidenceLink.evidence_id == Evidence.id).filter(
+            EvidenceLink.ref_id == ref, EvidenceLink.visit_id == v.visit_id,
+            Evidence.camera_id == v.camera_id, Evidence.kind == "frame", Evidence.integrity == "ok").all()
+        frames.append({e.id for e in candidates if e.captured_at is not None
+                       and abs((e.captured_at-at).total_seconds()) <= .001})
+    return any(a != b for a in frames[0] for b in frames[1])
 
 
 YELLOW_FINAL = ("passed", "resolved")  # итоговые статусы визита Y; "fixed" может ещё получить visit.left
@@ -516,11 +533,16 @@ def ingest_event(db: Session, raw: dict[str, Any], *, synthetic: bool = False) -
             event_id=env.event_id, event_type=env.type, synthetic=synthetic,
         )
         db.flush()
-        if env.type == "yellow.fixed":
-            viol = db.query(YellowViolation).filter_by(visit_id=env.visit_id).one()
-            worker_flag = bool(env.payload.get("evidence_incomplete"))  # cv: номер на кадрах не совпал
-            viol.evidence_complete = _evidence_complete(db, viol) and not worker_flag
         _log_event(db, prev, env, raw, "accepted", None, synthetic)
+        db.flush()
+        if camera.module == "yellow" and env.type in ("yellow.fixed", "plate.updated"):
+            viol = db.query(YellowViolation).filter_by(visit_id=env.visit_id).one_or_none()
+            if viol and viol.status == "fixed":
+                viol.evidence_complete = _evidence_complete(db, viol)
+                if not viol.evidence_complete:
+                    visit = db.get(YellowVisit, env.visit_id)
+                    visit.needs_review = True
+                    visit.review_reason = visit.review_reason or "evidence_incomplete"
         db.commit()
         return EventResult(event_id=env.event_id, status="accepted")
     except Reject as r:

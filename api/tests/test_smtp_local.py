@@ -97,7 +97,8 @@ def test_yellow_card_is_delivered_over_starttls_with_auth(clients, smtp_server):
     assert "123ABC02" in msg["Subject"] + body
     assert "Остановка «Центр»" in body and "https://demo.example/yellow/violations/" in body
     jpegs = [p for p in msg.iter_attachments() if p.get_content_type() == "image/jpeg"]
-    assert [j.get_filename() for j in jpegs] == [f"frame-{fix['evidence_id']}.jpg"]  # кадр фиксации
+    # ТЗ Y §4.2 (исправление Codex eb95dde/1f863ed): кадры обоих моментов — обнаружения и фиксации
+    assert [j.get_filename() for j in jpegs] == [f"frame-{det['evidence_id']}.jpg", f"frame-{fix['evidence_id']}.jpg"]
     d = db.query(Delivery).one()
     assert d.status == "sent" and d.attempts == 1 and msg["Message-ID"]
     db.close()

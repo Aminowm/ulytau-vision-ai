@@ -1,0 +1,23 @@
+[Unit]
+Description=Ulytau Vision %i (native installation)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=ulytau
+Group=ulytau
+WorkingDirectory=/srv/ulytau/app
+EnvironmentFile=/etc/ulytau/%i.env
+PIDFile=/var/lib/ulytau/%i/run/api.pid
+ExecStart=/bin/bash /srv/ulytau/app/deploy/local/up.sh
+ExecStop=/bin/bash /srv/ulytau/app/deploy/local/down.sh
+Restart=on-failure
+RestartSec=10
+KillMode=control-group
+TimeoutStartSec=90
+TimeoutStopSec=150
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

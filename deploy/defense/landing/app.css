@@ -1,0 +1,44 @@
+:root{--bg:#0b1220;--panel:#121b2e;--line:#22304d;--text:#e8eef9;--muted:#9aa9c4;--y:#f5c518;--p:#38bdf8;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 600px at 15% -10%,#1b2a4a 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#102a3a 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,4vw,40px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em;font-size:15px}
+.logo{width:26px;height:26px;color:var(--y)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:#0e1626}
+.lang button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.lang button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:600}
+main{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,40px)}
+.hero{text-align:center;margin:clamp(8px,4vh,48px) 0 clamp(20px,4vh,40px)}
+h1{margin:0;font-size:clamp(30px,6vw,56px);line-height:1.1;letter-spacing:.02em;background:linear-gradient(90deg,var(--y),#fff 45%,var(--p));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:14px auto 0;max-width:640px;color:var(--muted);font-size:clamp(15px,2.2vw,19px)}
+.choose{margin:22px 0 0;font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:13px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:clamp(14px,2.5vw,24px)}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;padding:clamp(20px,3vw,28px);border-radius:18px;background:linear-gradient(180deg,#152038,var(--panel));border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px}
+.card.y::before{background:var(--y)}
+.card.p::before{background:var(--p)}
+.card:hover,.card:focus-visible{transform:translateY(-3px);outline:none}
+.card.y:hover,.card.y:focus-visible{border-color:var(--y);box-shadow:0 10px 40px -12px rgba(245,197,24,.45)}
+.card.p:hover,.card.p:focus-visible{border-color:var(--p);box-shadow:0 10px 40px -12px rgba(56,189,248,.45)}
+.badge{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#0e1626;border:1px solid var(--line);color:var(--muted)}
+.card h2{margin:6px 0 0;font-size:clamp(22px,3vw,28px)}
+.card.y h2{color:var(--y)}
+.card.p h2{color:var(--p)}
+.card p{margin:0;color:#c9d4e8}
+.card ul{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:15px}
+.card li{margin:3px 0}
+.foot{margin-top:auto;padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.open{font-weight:700;font-size:17px;padding:10px 18px;border-radius:12px;color:var(--bg)}
+.card.y .open{background:var(--y)}
+.card.p .open{background:var(--p)}
+.status{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:7px}
+.status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.status[data-state=ok]{color:var(--ok)}
+.status[data-state=ok]::before{background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.18)}
+.status[data-state=bad]{color:var(--bad)}
+.status[data-state=bad]::before{background:var(--bad)}
+.note{margin:28px auto 0;text-align:center;color:var(--muted);font-size:14px;max-width:640px}
+.bottom{padding:18px;text-align:center;color:#62718f;font-size:13px}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+@media (max-width:420px){.brand span{font-size:13px}.lang button{padding:7px 10px}}

@@ -27,7 +27,7 @@ router = APIRouter(tags=["misc"])
 
 
 def can_view_evidence(db: Session, user: User, ev: Evidence) -> bool:
-    if user.role in ("admin", "operator"):
+    if user.role in ("admin", "operator", "presenter"):  # presenter (M19): просмотр как у оператора своего стенда
         return True
     if user.role == "inspector":
         return ev.module == "yellow"
@@ -90,7 +90,7 @@ async def feed_stream(request: Request, module: str | None = None,
     try:
         sess = current_session(request, db)
         user = sess.user
-        if user.role not in ("admin", "operator", "inspector"):
+        if user.role not in ("admin", "operator", "presenter", "inspector"):  # как GET /feed (VIEW_YELLOW)
             raise ApiError(403, "forbidden")
         hdr = request.headers.get("Last-Event-ID")
         cursor = int(hdr) if hdr and hdr.isdigit() else last_event_id
@@ -144,7 +144,7 @@ async def feed_stream(request: Request, module: str | None = None,
 @router.get("/deliveries")
 def list_deliveries(status: str | None = None, event: str | None = None, object_type: str | None = None,
                     object_id: str | None = None, limit: int = 100,
-                    db: Session = Depends(get_db), _u: User = Depends(STAFF)):
+                    db: Session = Depends(get_db), user: User = Depends(STAFF)):
     q = db.query(Delivery)
     if status:
         q = q.filter(Delivery.status == status)
@@ -155,12 +155,12 @@ def list_deliveries(status: str | None = None, event: str | None = None, object_
     if object_id:
         q = q.filter(Delivery.object_id == object_id)
     rows = q.order_by(Delivery.id.desc()).limit(max(1, min(limit, 500))).all()
-    return {"items": [serialize.delivery(d) for d in rows],
+    return {"items": [serialize.delivery(d, reveal=user.role == "admin") for d in rows],
             "smtp_configured": get_settings().smtp_configured}
 
 
 @router.post("/deliveries/{did}/retry")
-def retry_delivery(did: int, db: Session = Depends(get_db), _u: User = Depends(RETRY)):
+def retry_delivery(did: int, db: Session = Depends(get_db), user: User = Depends(RETRY)):
     d = db.get(Delivery, did)
     if d is None:
         raise ApiError(404, "not_found")
@@ -170,7 +170,7 @@ def retry_delivery(did: int, db: Session = Depends(get_db), _u: User = Depends(R
     d.next_attempt_at = utcnow()
     d.last_error = None
     db.commit()
-    return serialize.delivery(d)
+    return serialize.delivery(d, reveal=user.role == "admin")
 
 
 # ───────────────────────── Recognitions (C1) ─────────────────────────

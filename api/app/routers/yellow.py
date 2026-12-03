@@ -127,7 +127,7 @@ def _timeline(db: Session, v: YellowViolation, visit: YellowVisit | None) -> lis
 
 
 @router.get("/violations/{vid}")
-def get_violation(vid: int, db: Session = Depends(get_db), _u: User = Depends(VIEW_YELLOW)):
+def get_violation(vid: int, db: Session = Depends(get_db), user: User = Depends(VIEW_YELLOW)):
     v = _violation(db, vid)
     cams, zones = _maps(db)
     visit = db.get(YellowVisit, v.visit_id)
@@ -145,7 +145,7 @@ def get_violation(vid: int, db: Session = Depends(get_db), _u: User = Depends(VI
         "visit": serialize.visit(visit, cams.get(visit.camera_id), zones.get(visit.zone_id)) if visit else None,
         "timeline": _timeline(db, v, visit),
         "evidence": serialize.evidence_for(db, v.visit_id),
-        "deliveries": [serialize.delivery(d) for d in deliveries],
+        "deliveries": [serialize.delivery(d, reveal=user.role == "admin") for d in deliveries],
         "zone_snapshot": zone_snapshot,
     }
 

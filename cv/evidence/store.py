@@ -64,6 +64,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS parked(visit TEXT PRIMARY KEY, camera TEXT NOT NULL,
                 epoch INTEGER NOT NULL, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS epochs(camera TEXT PRIMARY KEY, epoch INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS frame_timing(
+                evidence_id TEXT PRIMARY KEY, source_pts_ms INTEGER,
+                clock_basis TEXT NOT NULL, received_monotonic_ms INTEGER);
         """)
 
     def begin_epoch(self, camera, floor=0):
@@ -80,6 +83,9 @@ class Store:
     def frame(self, frame):
         if frame.saved is None:
             frame.saved = self.image(frame.image, "frame", frame.utc)
+            self.db.execute("INSERT OR IGNORE INTO frame_timing VALUES (?,?,?,?)",
+                            (frame.saved["evidence_id"], frame.source_pts_ms,
+                             frame.clock_basis, frame.received_monotonic_ms))
         return frame.saved
 
     def image(self, image, kind, utc):

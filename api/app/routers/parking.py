@@ -1,7 +1,7 @@
 """Smart Parking: журнал (P4), детали стоянки с прозрачным расчётом (P2), экспорт, кабинет (P3)."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -13,7 +13,7 @@ from ..db import get_db
 from ..errors import ApiError
 from ..models import CabinetRecord, Delivery, ParkingSession, User, Zone
 from ..security import STAFF, require_roles
-from ..services import analytics, exports, queries
+from ..services import analytics, exports, queries, settings_store
 
 router = APIRouter(tags=["parking"])
 RECIPIENT = require_roles("recipient")
@@ -83,22 +83,22 @@ def export_sessions(
     return _xlsx(exports.parking_journal(db, rows, ds, locale), f"parking-{stamp}.xlsx")
 
 
-def _detail(db: Session, s: ParkingSession, with_deliveries: bool) -> dict:
+def _detail(db: Session, s: ParkingSession, with_deliveries: bool, reveal: bool = False) -> dict:
     out = _out(db, [s])[0]
     out["calculation"] = calculation(s)
     out["evidence"] = serialize.evidence_for(db, s.id)
     if with_deliveries:
-        out["deliveries"] = [serialize.delivery(d) for d in db.query(Delivery).filter(
+        out["deliveries"] = [serialize.delivery(d, reveal=reveal) for d in db.query(Delivery).filter(
             Delivery.object_type == "parking_session", Delivery.object_id == s.id)]
     return out
 
 
 @router.get("/parking/sessions/{sid}")
-def get_session(sid: str, db: Session = Depends(get_db), _u: User = Depends(STAFF)):
+def get_session(sid: str, db: Session = Depends(get_db), user: User = Depends(STAFF)):
     s = db.get(ParkingSession, sid)
     if s is None:
         raise ApiError(404, "not_found")
-    return _detail(db, s, True)
+    return _detail(db, s, True, reveal=user.role == "admin")
 
 
 @router.get("/parking/occupancy")
@@ -148,7 +148,48 @@ def cabinet_record(sid: str, db: Session = Depends(get_db), user: User = Depends
 def monitor_now(db: Session = Depends(get_db), _u: User = Depends(STAFF)):
     """Сводка «прямо сейчас» для монитора: ТС в зонах Y и открытые стоянки P (последние 12).
     Отдельный путь, чтобы монитор не конкурировал с запросами журналов."""
-    in_zone = queries.visits(db, status="in_zone,detected").count()
-    q = queries.sessions(db, status="open")
+    in_zone = _in_zone_now(db)
+    base = queries.sessions(db, status="open")
+    # «Сейчас на парковке» — только подтверждённые стоянки; потерянные треки и неясный въезд — отдельным счётчиком
+    q = base.filter(ParkingSession.needs_review.is_(False))
     rows = q.limit(12).all()
-    return {"yellow": {"in_zone": in_zone}, "parking": {"open_total": q.count(), "open": _out(db, rows)}}
+    out = _out(db, rows)
+    rates = settings_store.get(db, "parking").value
+    free_ms, rate = int(float(rates.get("free_min", 15)) * 60_000), int(rates.get("rate_kzt", 100))
+    now = datetime.now(timezone.utc)
+    for item, s in zip(out, rows):
+        # Предварительная сумма — только для прямого эфира в реальном времени; итог считает воркер при выезде
+        item["estimate_kzt"] = None
+        if s.source_kind == "live" and s.entry_at is not None and (s.time_scale or 1) == 1:
+            entry = s.entry_at if s.entry_at.tzinfo else s.entry_at.replace(tzinfo=timezone.utc)
+            dur = max(0, int((now - entry).total_seconds() * 1000))
+            item["estimate_kzt"] = tariff.compute(dur, free_ms, rate).amount_kzt
+    return {"yellow": {"in_zone": in_zone},
+            "parking": {"open_total": q.count(), "review_open": base.count() - q.count(), "open": out,
+                        "estimate_note": "preliminary"}}
+
+
+def _in_zone_now(db: Session) -> int:
+    """ТС в зонах Y «прямо сейчас»: только открытые визиты текущей эпохи воркера у камер, которые в сети.
+    Визиты прерванных прогонов (остановка анализа, обрыв, перезапуск) воркер не закрывает — их не считаем."""
+    from sqlalchemy import func
+
+    from ..models import Camera, IngestedEvent, YellowVisit
+
+    total = 0
+    for cam in db.query(Camera).filter(Camera.module == "yellow", Camera.is_active.is_(True)).all():
+        view = serialize.camera(cam)
+        epoch = (cam.health or {}).get("camera_epoch")
+        if view["status"] not in ("online", "degraded") or epoch is None:
+            continue
+        current = (db.query(IngestedEvent.visit_id)
+                   .filter(IngestedEvent.camera_id == cam.id, IngestedEvent.visit_id.isnot(None),
+                           func.json_extract(IngestedEvent.envelope, "$.camera_epoch") == int(epoch)))
+        # visit.uncertain (потеря трека, обрыв) завершает визит в воркере, а в журнале оставляет статус и флаг проверки
+        ended = (db.query(IngestedEvent.visit_id)
+                 .filter(IngestedEvent.camera_id == cam.id, IngestedEvent.type.in_(("visit.uncertain", "visit.left"))))
+        total += (db.query(YellowVisit)
+                  .filter(YellowVisit.camera_id == cam.id, YellowVisit.status.in_(("in_zone", "detected")),
+                          YellowVisit.id.in_(current), YellowVisit.id.notin_(ended))
+                  .count())
+    return total

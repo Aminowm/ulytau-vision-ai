@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AwareDatetime, Field
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     smtp_allowed_recipients: str = ""  # сетевой таймаут SMTP: зависший сервер не блокирует очередь надолго
     delivery_poll_s: float = 2.0
     delivery_max_attempts: int = 5
+    delivery_enabled: bool = True  # false: collect outbox for review without background sending
+    delivery_not_before: AwareDatetime | None = None  # event time, not time of queue insertion
+    delivery_camera_ids: str = ""  # optional exact camera allowlist for controlled acceptance
 
     # Хранение кадров: 0 — не удалять автоматически (решение владельца данных/УЦТ).
     # N > 0 — кадры старше N дней удаляются с диска раз в 6 ч (кроме непроверенных карточек «зафиксировано»).
@@ -62,6 +65,17 @@ class Settings(BaseSettings):
     # Панель демонстрации (M19): JSON со списком разрешённых сценариев; пусто — панель без сценариев.
     # Письма по событиям камер этих сценариев не отправляются никогда.
     demo_scenarios: str = ""
+
+    # Источники LIVE (шлюз MediaMTX на стенде): RTSP/RTSPS, HLS (.m3u8), iPhone (RTMP-публикация).
+    # Адреса с паролями — только в data/live (0600), не в БД и не в ответах API.
+    mediamtx_bin: str = str(Path.home() / "Projects/ulytau-tools/mediamtx-1.21.4/mediamtx")
+    gateway_rtsp_port: int = 8554      # слушает только 127.0.0.1 (читает воркер)
+    gateway_rtmp_port: int = 1935      # публикация iPhone: адрес текущей сети, только при источнике «iPhone»
+    gateway_guard_port: int | None = None  # фильтр HLS (127.0.0.1); по умолчанию порт RTSP шлюза + 1
+    # Защита от SSRF: частные сети (камеры в локальной сети) — по явному решению владельца сервера;
+    # 127.0.0.0/8 — только для автотестов.
+    sources_allow_private: bool = False
+    sources_allow_loopback: bool = False
 
     # Начальный администратор (scripts/seed_admin)
     admin_username: str = "admin"

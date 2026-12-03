@@ -16,12 +16,13 @@ import pathlib, re, sys
 root, excl = pathlib.Path(sys.argv[1]), [pathlib.Path(p).name for p in sys.argv[2:]]
 pat = re.compile(r"\[([^\]]+)\]\((?:\.\./|docs/)?(" + "|".join(map(re.escape, excl)) + r")(#[^)]*)?\)")
 for p in root.rglob("*"):
-    if p.suffix not in (".md", ".py", ".ts", ".tsx") or ".git" in p.parts or "node_modules" in p.parts:
+    if p.suffix not in (".md", ".py", ".ts", ".tsx", ".sh", ".json", ".yml", ".html") or ".git" in p.parts or "node_modules" in p.parts:
         continue
     s = p.read_text(encoding="utf-8")
     t = pat.sub(lambda m: m.group(1) + " (внутренний документ, не публикуется)", s).replace(
-        "(см. HANDOFF.md)", "(см. внутреннюю документацию)")
+        "(см. внутреннюю документацию)", "(см. внутреннюю документацию)")
     t = "\n".join(l for l in t.split("\n") if not re.search(r"(MASTER_PLAN|REQUIREMENTS)\.md \(внутренний документ", l))
+    t = re.sub(r"[a-z0-9-]+\.tail[a-z0-9]+\.ts\.net", "<адрес-стенда>.ts.net", t)   # имя узла tailnet не публикуется
     if t != s:
         p.write_text(t, encoding="utf-8")
 PY
@@ -50,6 +51,9 @@ else
   echo "UV_PRIVATE_PLATES не задан — сверка с приватной разметкой пропущена"
 fi
 grep -rnIiE --exclude-dir=.git -e '-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30}|@gmail\.|@mail\.ru|@yandex\.' . && bad=1
+# адреса tailnet (100.64.0.0/10, кроме нейтральных 100.64.0.0/1 в тестах), имена *.ts.net, домашние каталоги
+grep -rnIE --exclude-dir=.git -e '\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b' . | grep -vE '100\.64\.0\.[01]\b|100\.64\.0\.0/10' && bad=1
+grep -rnIE --exclude-dir=.git -e '[a-z0-9-]+\.tail[a-z0-9]+\.ts\.net|/Users/[a-z]' . && bad=1
 find . -path ./.git -prune -o -type f \( -iname '*.pdf' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.mp4' \
   -o -iname '*.webm' -o -iname '*.onnx' -o -iname '*.sqlite3' -o -name '.env' -o -iname '*.pw' \) -print | grep . && bad=1
 [ "$bad" = 0 ] || { echo "Найдены данные, которые нельзя публиковать — копия не закоммичена"; exit 1; }

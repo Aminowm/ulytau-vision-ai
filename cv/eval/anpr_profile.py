@@ -4,6 +4,7 @@ import hashlib
 import json
 import multiprocessing
 import platform
+import resource
 import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -49,12 +50,21 @@ def profile(clip, models, interval, mode="baseline", provider="cpu", module="par
             load_s = perf_counter() - begin
             vehicle, ocr, lines, processing = [], [], [], []
             counts = Counter()
-            worker.detector = timed(worker.detector, vehicle)
+            quality = hashlib.sha256()
+            detect = timed(worker.detector, vehicle)
+            def detector(image):
+                result = detect(image)
+                for array in (result.xyxy, result.confidence, result.class_id):
+                    quality.update(np.ascontiguousarray(array).tobytes())
+                return result
+            worker.detector = detector
             worker.ocr.read_line = timed(worker.ocr.read_line, lines)
             read = timed(worker.ocr.read_vehicle, ocr)
 
             def observe(*args):
                 reading = read(*args)
+                quality.update(json.dumps([reading.raw, reading.confidence, reading.sharpness],
+                                          allow_nan=False).encode())
                 counts["nonempty_raw"] += bool(reading.raw)
                 counts["format_and_confidence"] += bool(observed_plate(reading, cfg))
                 return reading
@@ -63,6 +73,8 @@ def profile(clip, models, interval, mode="baseline", provider="cpu", module="par
             if barrier is not None:
                 barrier.wait(timeout=90)
             begin = perf_counter()
+            usage = resource.getrusage(resource.RUSAGE_SELF)
+            cpu_start = usage.ru_utime + usage.ru_stime
             for frame in frames(str(clip), datetime(2024, 1, 3, tzinfo=timezone.utc), interval_ms=interval):
                 start = perf_counter()
                 with db:
@@ -71,7 +83,17 @@ def profile(clip, models, interval, mode="baseline", provider="cpu", module="par
             with db:
                 worker.finish("stream_gap")
             wall_s = perf_counter() - begin
+            usage = resource.getrusage(resource.RUSAGE_SELF)
+            cpu_s = usage.ru_utime + usage.ru_stime - cpu_start
+            events = hashlib.sha256()
+            for body, in db.execute('SELECT body FROM records ORDER BY rowid'):
+                events.update(body.encode())
             return {"module": module, "begin": begin, "end": begin + wall_s, "frames": len(processing),
+                    "cpu_seconds": round(cpu_s, 3), "cpu_percent_one_core": round(100*cpu_s/wall_s, 1),
+                    "opencv_threads": cv2.getNumThreads(), "quality_sha256": quality.hexdigest(),
+                    "events_sha256": events.hexdigest(),
+                    "process_peak_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss *
+                        (1 if platform.system() == "Darwin" else 1024),
                     "detections": worker.stats["detections"], "tracked_observations": worker.stats["tracked_observations"],
                     "init_s": round(load_s, 3), "wall_s": round(wall_s, 3),
                     "sampled_frames_per_wall_s": round(len(processing) / wall_s, 3),

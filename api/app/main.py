@@ -15,7 +15,7 @@ from .config import REPO_ROOT, get_settings
 from .db import get_engine
 from .errors import install_error_handlers
 from .migrate import upgrade
-from .routers import admin, auth, cameras, demo, internal, misc, parking, yellow
+from .routers import admin, auth, broadcast, cameras, demo, internal, misc, parking, yellow
 from .services import delivery, retention
 
 log = logging.getLogger("ulytau")
@@ -51,9 +51,13 @@ async def lifespan(app: FastAPI):
     stop = asyncio.Event()
     tasks = []
     if app.state.run_delivery:
-        tasks.append(asyncio.create_task(delivery.runner(stop)))
+        if s.delivery_enabled:
+            tasks.append(asyncio.create_task(delivery.runner(stop)))
         if s.evidence_retention_days > 0:
             tasks.append(asyncio.create_task(retention.runner(stop)))
+        from .services import sources
+
+        tasks.append(asyncio.create_task(sources.supervisor(stop)))
     yield
     stop.set()
     for task in tasks:
@@ -69,7 +73,8 @@ def create_app(run_delivery: bool = True) -> FastAPI:
     install_error_handlers(app)
 
     api = APIRouter(prefix="/api/v1")
-    for r in (auth.router, cameras.router, admin.router, yellow.router, parking.router, misc.router, demo.router):
+    for r in (auth.router, cameras.router, admin.router, yellow.router, parking.router, misc.router, demo.router,
+              broadcast.router):
         api.include_router(r)
     app.include_router(api)
     app.include_router(internal.router)
@@ -84,7 +89,9 @@ def create_app(run_delivery: bool = True) -> FastAPI:
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
         resp.headers.setdefault("X-Frame-Options", "DENY")
-        resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        # Камера разрешена только странице трансляции по ссылке (задняя камера, без микрофона)
+        cam = "(self)" if request.url.path == "/broadcast" else "()"
+        resp.headers.setdefault("Permissions-Policy", f"camera={cam}, microphone=(), geolocation=()")
         resp.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         if not request.url.path.startswith(("/api/docs", "/api/openapi.json")):
             # Только свои скрипты; data: — кадры превью CV; inline-стили — атрибуты style React

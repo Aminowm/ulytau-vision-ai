@@ -1,5 +1,24 @@
 # Реестр CV для P0
 
+## Дополнение поставки 03.12.2026: приложение
+
+Прямые версии API закреплены в `api/requirements.txt`, web — в `web/package-lock.json`; ниже сведения реестра зависимостей проекта, не юридическое заключение о конкретной поставке. До передачи сохранить оригинальные LICENSE/NOTICE и состав транзитивных зависимостей именно собранных Linux-окружений.
+
+| Слой | Компоненты | Лицензии по метаданным проекта |
+|---|---|---|
+| API | FastAPI, SQLAlchemy, Alembic, Pydantic, pydantic-settings, argon2-cffi, openpyxl | MIT |
+| API | Starlette, Uvicorn | BSD-3-Clause |
+| API | Pillow | MIT-CMU/HPND; отдельно уведомления встроенных кодеков |
+| API | tzdata, python-multipart | Apache-2.0 |
+| API | email-validator | Unlicense |
+| Web runtime | React, React DOM, React Router DOM, TanStack React Query, i18next, react-i18next | MIT |
+| Шрифт | Inter (`@fontsource-variable/inter` 5.3.0) | OFL-1.1; текст лицензии передать со шрифтом |
+| Test/dev | pytest, aiosmtpd, httpx | MIT / Apache-2.0 / BSD-3-Clause соответственно; не заменяют runtime-реестр |
+
+Сведения web проверены по локальному lock: React/DOM 18.3.1, Router 6.30.6, Query 5.108.4, i18next 27.2.9, react-i18next 18.0.3. Последующие зависимости Claude (например, генератор QR) включить в инвентаризацию после интеграции; этот список относится к базе `6a316de`. Полный Linux SBOM и лицензии вложенных бинарников пока **не проверены**. Требуется сохранить `pip freeze --all` API/CV, `npm ls --all`, LICENSE/NOTICE бинарников MediaMTX/FFmpeg/ONNX Runtime/OpenCV и контрольные суммы поставки. Утверждение «все бинарники MIT» недопустимо: ниже зафиксированы GPL-компоненты одного из macOS-колёс.
+
+## Модели и CV
+
 Точные ревизии, имена файлов и контрольные суммы находятся в [manifest.json](../models/manifest.json). Команда загрузки публичных весов — `python -m cv.models .venv/ulytau-models --download`. Для автономной проверки тех же файлов запустить команду без флага загрузки. Сохранять лицензии, атрибуцию и применимые NOTICE при передаче.
 
 | Компонент | Код | Веса и происхождение | Условия для поставки |
@@ -20,6 +39,6 @@ YOLOX-Tiny 0.1.1rc0 остаётся кандидатом. На странице
 
 В arm64-колесе opencv-python 4.11.0.86 библиотеки libavcodec 61.19.100 и libavformat 61.7.100 сообщают GPL version 3 or later. Это отдельные бинарные зависимости пакета. Для передачи конкретной сборки Linux нужно зафиксировать её состав, тексты лицензий и выполнить условия распространения, в том числе предоставления соответствующих исходников для GPL-компонентов.
 
-Только в испытании RTSP использован MediaMTX v1.21.4 (MIT). SHA-256 архива darwin_arm64 `20dfa23c1db149b935c2f23439ffbf0820a0ac1d6979a6eb9b21f74fc8376647` сверен с метаданными релиза. [MediaMTX](https://github.com/bluenviron/mediamtx/releases/tag/v1.21.4)
+MediaMTX v1.21.4 (MIT) входит в продукт как шлюз LIVE-источников (RTSP/RTSPS, HLS, публикация iPhone по RTMP, см. [LIVE_SOURCES.md](LIVE_SOURCES.md)); запускается отдельным процессом, не линкуется с кодом проекта. Для поставки передать текст лицензии MIT из архива релиза. SHA-256 архива darwin_arm64 `20dfa23c1db149b935c2f23439ffbf0820a0ac1d6979a6eb9b21f74fc8376647` сверен с метаданными релиза. [MediaMTX](https://github.com/bluenviron/mediamtx/releases/tag/v1.21.4)
 
 Эксперимент M2 использует LPD-YuNet FP32 2023mar, предоставленную Dong Xu, Watrix.ai и опубликованную OpenCV. Издатель явно распространяет Apache-2.0 на все файлы каталога, включая веса и пример декодирования. Конфигурация якорей и каналы четырёх точек в нашей реализации основаны на этом примере. Предобработка ROI, NMS по охватывающим прямоугольникам, проверка качества и интеграция написаны в проекте. В закреплённом дереве отдельного NOTICE нет. Контрольная сумма полученного ONNX проверена загрузчиком. Передавать оригинальную лицензию с поставкой. Источник обучения описан издателем как китайские номерные знаки, индивидуальный список изображений не опубликован. [Закреплённое дерево](https://huggingface.co/opencv/license_plate_detection_yunet/tree/dc7101d55d4569683faa4ccbba71de650eee25bf) · [Оригинальная лицензия](../models/LICENSE.LPD-YuNet) · [Манифест](../models/manifest.json)

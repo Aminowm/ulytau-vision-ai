@@ -31,7 +31,10 @@ def visit_view(state, ms):
     still = None
     if state.motion.last_at == ms and state.motion.since is not None:
         still = ms - state.motion.since
-    return dict(status=model.state, still_ms=still)
+    # Только для отображения фазы и таймера устранения; решения принимает YellowVisit.
+    detected = model.detected_at - ms if model.detected_at is not None else None
+    return dict(status=model.state, still_ms=still, since_detected_ms=None if detected is None else -detected,
+                threshold_ms=model.settings.threshold_ms, fix_ms=model.settings.fix_ms)
 
 
 def overlay(worker, frame, detections, tracks, readings, identities):

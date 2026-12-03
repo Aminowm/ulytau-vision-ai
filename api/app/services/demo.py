@@ -47,14 +47,71 @@ def _load(path: str, mtime: float) -> dict:
 
 
 def scenarios() -> dict[str, dict]:
+    out: dict[str, dict] = {}
     path = get_settings().demo_scenarios
-    if not path:
-        return {}
+    if path:
+        try:
+            out.update(_load(path, Path(path).stat().st_mtime))
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
+            log.error("demo scenarios unavailable: %s", e)
+    out.update(uploaded())
+    return out
+
+
+# ── собственные записи владельца (резервная демонстрация) ──
+# Файл кладёт администратор через интерфейс; обрабатывается как запись (метка «ЗАПИСЬ», письма не отправляются).
+UPLOAD_CAMERA = {"yellow": "cam-y-video", "parking": "cam-p-video"}
+UPLOAD_EXT = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
+UPLOAD_MAX_BYTES = 2 * 1024 ** 3
+
+
+def uploads_dir() -> Path:
+    return Path(get_settings().data_dir) / "uploads"
+
+
+def _uploads_index() -> Path:
+    return uploads_dir() / "scenarios.json"
+
+
+def uploaded() -> dict[str, dict]:
     try:
-        return _load(path, Path(path).stat().st_mtime)
-    except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
-        log.error("demo scenarios unavailable: %s", e)
+        raw = json.loads(_uploads_index().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return {}
+    return {s["id"]: s for s in raw if Path(s["source"]).is_file()}
+
+
+def _save_uploaded(items: dict[str, dict]) -> None:
+    uploads_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = _uploads_index().with_suffix(".tmp")
+    tmp.write_text(json.dumps(list(items.values()), ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, _uploads_index())
+    os.chmod(_uploads_index(), 0o600)
+
+
+def add_upload(module: str, title: str, src: Path) -> dict:
+    items = uploaded()
+    n = 1 + max([int(k.rsplit("-", 1)[1]) for k in items if re.fullmatch(r"own-[yp]-\d+", k)] or [0])
+    sid = f"own-{module[0]}-{n}"
+    dst = uploads_dir() / f"{sid}{src.suffix.lower()}"
+    os.replace(src, dst)
+    os.chmod(dst, 0o600)
+    name = title.strip()[:80] or dst.name
+    items[sid] = {"id": sid, "kind": "video", "camera": UPLOAD_CAMERA[module], "source": str(dst),
+                  "title": {"ru": name, "kk": name}, "note": {"ru": "Собственная запись", "kk": "Өз жазбасы"},
+                  "calibration": None, "uploaded": True}
+    _save_uploaded(items)
+    return items[sid]
+
+
+def remove_upload(sid: str) -> bool:
+    items = uploaded()
+    sc = items.pop(sid, None)
+    if sc is None:
+        return False
+    _save_uploaded(items)
+    Path(sc["source"]).unlink(missing_ok=True)
+    return True
 
 
 def demo_cameras() -> set[str]:
@@ -85,6 +142,11 @@ def duration_ms(path: str) -> int | None:
         return int(out) // 1000 or None
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
+
+
+def probe_ms(path: str) -> int | None:
+    """Длительность загруженного файла без кэша (файл ещё временный)."""
+    return duration_ms.__wrapped__(path)
 
 
 def _env(extra: dict | None = None) -> dict:

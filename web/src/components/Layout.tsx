@@ -27,8 +27,9 @@ const OPS: Role[] = ["admin", "operator", "presenter"];
 
 const NAV: Group[] = [
   { items: [
-    { to: "/demo", key: "nav.demo", icon: "presenter", roles: ["admin", "presenter"] },
     { to: "/", key: "nav.monitor", icon: "monitor", roles: OPS, end: true },
+    { to: "/connect", key: "nav.connect", icon: "camera", roles: ["admin"] },
+    { to: "/demo", key: "nav.demo", icon: "presenter", roles: ["admin", "presenter"] },
   ] },
   {
     key: "nav.yellow",

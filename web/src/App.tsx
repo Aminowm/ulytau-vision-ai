@@ -24,6 +24,8 @@ import { SettingsPage } from "./pages/admin/Settings";
 import { RecipientsPage } from "./pages/admin/Recipients";
 import { UsersPage } from "./pages/admin/Users";
 import { DemoPage } from "./pages/Demo";
+import { BroadcastPage } from "./pages/Broadcast";
+import { ConnectPage } from "./pages/Connect";
 
 function Guard({ roles, module, children }: { roles: Role[]; module?: Module; children: ReactNode }) {
   const { user } = useAuth();
@@ -48,6 +50,7 @@ const Y_VIEW: Role[] = ["admin", "operator", "inspector", "presenter"];
 export function App() {
   const { user, ready } = useAuth();
   const loc = useLocation();
+  if (loc.pathname === "/broadcast") return <BroadcastPage />;   // доступ по токену ссылки, без входа
   if (!ready) return <Loading />;
   if (!user) {
     if (loc.pathname !== "/login") return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
@@ -75,6 +78,7 @@ export function App() {
         <Route path="admin/settings" element={<Guard roles={["admin"]}><SettingsPage /></Guard>} />
         <Route path="admin/recipients" element={<Guard roles={["admin"]}><RecipientsPage /></Guard>} />
         <Route path="admin/users" element={<Guard roles={["admin"]}><UsersPage /></Guard>} />
+        <Route path="connect" element={<Guard roles={["admin"]}><ConnectPage /></Guard>} />
         <Route path="demo" element={<Guard roles={["admin", "presenter"]}><DemoPage /></Guard>} />
         <Route path="no-access" element={<NoAccessPage />} />
         <Route path="*" element={<Navigate to={homeFor(user.role)} replace />} />

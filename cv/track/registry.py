@@ -24,17 +24,41 @@ class Registry:
         self.active = {}
         self.next_id = 1
         self.previous_ms = None
+        self.conflicts = {}
 
     def match(self, observations, at):
+        if self.previous_ms is not None and at <= self.previous_ms:
+            raise ValueError("identity timestamps must increase")
         expired = {k for k, v in self.active.items() if at - v.ms > self.grace_ms}
         for k in expired:
             del self.active[k]
+            self.conflicts.pop(k, None)
         assignments = {}
         unused = set(self.active)
         by_tracker = {v.tracker: k for k, v in self.active.items()}
+        weak_conflicts = set()
+        continued_conflicts = set()
         for i, obs in enumerate(observations):
             k = by_tracker.get(obs.tracker)
-            if k is not None and self.active[k].ms == self.previous_ms and self.compatible(obs, self.active[k]):
+            # An upstream ID alone is not proof of physical continuity. Require
+            # spatial overlap even on consecutive frames, and a unique tracker.
+            if (k in unused and self.active[k].ms == self.previous_ms
+                    and overlap(obs.box, self.active[k].box) >= .1
+                    and sum(o.tracker == obs.tracker for o in observations) == 1
+                    and not any(j != i and overlap(o.box, self.active[k].box) >= self.iou
+                                for j, o in enumerate(observations))
+                    and not any(other != k and overlap(obs.box, old.box) >= self.iou
+                                for other, old in self.active.items())):
+                if not self.compatible(obs, self.active[k]):
+                    plate, count = self.conflicts.get(k, (None, 0))
+                    count = count + 1 if plate == obs.plate else 1
+                    self.conflicts[k] = obs.plate, count
+                    continued_conflicts.add(k)
+                    if count >= 2:
+                        continue
+                    weak_conflicts.add(i)
+                else:
+                    self.conflicts.pop(k, None)
                 assignments[i] = k
                 unused.remove(k)
         options = {
@@ -51,10 +75,14 @@ class Registry:
                 self.next_id += 1
             k = assignments[i]
             old = self.active.get(k)
-            if old and not obs.plate:
-                obs.plate = old.plate
-            self.active[k] = obs
+            # Preserve identity hints internally; never rewrite the observation
+            # with an inherited plate or a one-frame contradictory OCR guess.
+            plate = old.plate if old and (not obs.plate or i in weak_conflicts) else obs.plate
+            self.active[k] = Seen(obs.tracker, obs.box, plate, obs.ms)
         self.previous_ms = at
+        # Only consecutive conflicts count. A gap/rebind must not reuse an old
+        # single-frame hypothesis as the first vote of a later split.
+        self.conflicts = {k: v for k, v in self.conflicts.items() if k in continued_conflicts}
         return [assignments[i] for i in range(len(observations))], expired
 
     @staticmethod

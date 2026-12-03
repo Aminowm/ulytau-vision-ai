@@ -597,3 +597,25 @@ dl.props dd { margin: 0; font-weight: 540; overflow-wrap: anywhere; }
 @keyframes demo-pulse { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .demo-live .demo-dot { animation: none; } .demo-bar span { transition: none; } }
 @media (max-width: 860px) { .demo-grid { grid-template-columns: 1fr; } .demo-sc { flex-direction: column; align-items: stretch; } }
+
+/* Метки происхождения кадров: LIVE / запись / синтетика должны различаться с первого взгляда */
+.b-live { background: #dc2626; color: #fff; letter-spacing: .06em; font-weight: 700; }
+.b-live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 5px; animation: live-pulse 1.4s ease-in-out infinite; }
+.b-recorded { background: #dbeafe; color: #1e40af; font-weight: 600; }
+.b-synthetic { background: #f3e8ff; color: #6b21a8; font-weight: 600; }
+[data-theme="dark"] .b-recorded { background: #1e3a8a; color: #dbeafe; }
+[data-theme="dark"] .b-synthetic { background: #4c1d95; color: #f3e8ff; }
+@keyframes live-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .b-live::before { animation: none; } }
+.cure-timer { color: var(--st-detected); }
+
+/* Страница трансляции с телефона */
+.broadcast { max-width: 720px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 100vh; }
+.broadcast-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.broadcast-video { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; }
+.broadcast-video video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.broadcast-btn { font-size: 1.15rem; padding: 16px; justify-content: center; }
+.broadcast-tips { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+.qr { width: min(320px, 80vw); background: #fff; padding: 8px; border-radius: 10px; }
+.qr svg { width: 100%; height: auto; display: block; }

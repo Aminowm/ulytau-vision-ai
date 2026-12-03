@@ -34,6 +34,11 @@ PYDATA
 run_one() {
   local m="$1"; shift
   local port data cookie scen
+  # Шлюз LIVE (MediaMTX) у каждого стенда свой: RTSP только 127.0.0.1, RTMP iPhone — локальная сеть
+  case "$m" in
+    yellow)  export UV_GATEWAY_RTSP_PORT="${UV_DEMO_Y_RTSP_PORT:-8554}" UV_GATEWAY_RTMP_PORT="${UV_DEMO_Y_RTMP_PORT:-1935}" ;;
+    parking) export UV_GATEWAY_RTSP_PORT="${UV_DEMO_P_RTSP_PORT:-8556}" UV_GATEWAY_RTMP_PORT="${UV_DEMO_P_RTMP_PORT:-1936}" ;;
+  esac
   case "$m" in
     yellow)  port="${UV_DEMO_Y_PORT:-8101}"; data="${UV_DEMO_Y_DATA:-$ROOT/data/demo-yellow}"; cookie=uv_session_y
              scen="${UV_DEMO_Y_SCENARIOS:-${UV_DEMO_SCENARIOS:-}}" ;;

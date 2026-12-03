@@ -30,14 +30,16 @@ class CameraIn(BaseModel):
     id: str = Field(min_length=3, max_length=64, pattern=r"^[a-z0-9][a-z0-9\-_]*$")
     module: Literal["yellow", "parking"]
     name: str = Field(min_length=1, max_length=128, pattern=r"^[^\x00-\x1f\x7f]*$")
+    city: str = Field("", max_length=64, pattern=r"^[^\x00-\x1f\x7f]*$")
     address: str = Field("", max_length=255, pattern=r"^[^\x00-\x1f\x7f]*$")
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
 
 
 class CameraPatch(BaseModel):
-    name: str | None = Field(None, min_length=1, max_length=128)
-    address: str | None = Field(None, max_length=255)
+    name: str | None = Field(None, min_length=1, max_length=128, pattern=r"^[^\x00-\x1f\x7f]*$")
+    city: str | None = Field(None, max_length=64, pattern=r"^[^\x00-\x1f\x7f]*$")
+    address: str | None = Field(None, max_length=255, pattern=r"^[^\x00-\x1f\x7f]*$")
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
     is_active: bool | None = None
@@ -114,7 +116,26 @@ def _preview_path(db, camera_id):
 
 @router.get("/cameras/{camera_id}/preview")
 def preview_index(camera_id: str, db: Session = Depends(get_db), _u: User = Depends(STAFF)):
-    return preview.read(_preview_path(db, camera_id))
+    data = preview.read(_preview_path(db, camera_id))
+    if isinstance(data, dict):
+        data["origin"] = _origin(camera_id, data.get("source"))
+    return data
+
+
+def _origin(camera_id: str, source: str | None) -> str | None:
+    """Происхождение кадров для явной метки в интерфейсе: live — прямой эфир, recorded — запись,
+    synthetic — синтетический сценарий панели показа (воркер такой флаг в превью не пишет)."""
+    if source == "live":
+        return "live"
+    if source != "file":
+        return None
+    from ..services import demo as demo_svc
+
+    st = demo_svc.controller.state()
+    sc = demo_svc.scenarios().get(st.get("scenario") or "")
+    if sc and sc["camera"] == camera_id and sc["kind"] == "synthetic":
+        return "synthetic"
+    return "recorded"
 
 
 @router.get("/cameras/{camera_id}/preview/{run}/{ms}")
@@ -312,3 +333,114 @@ def delete_zone(
     db.add(AuditLog(user_id=user.id, action="zone.delete", object_type="zone", object_id=z.id))
     db.commit()
     return {"ok": True}
+
+
+# ───────────────────────── Источник LIVE и анализ (администратор) ─────────────────────────
+
+from ..services import sources as live_sources  # noqa: E402
+
+
+class SourceIn(BaseModel):
+    kind: Literal["rtsp", "hls", "iphone", "browser"]
+    url: str | None = Field(None, max_length=1024)
+
+
+def _live_camera(db: Session, camera_id: str) -> Camera:
+    from ..services.demo import demo_cameras
+
+    cam = _camera(db, camera_id)
+    if get_settings().ui_module not in ("both", cam.module):
+        raise ApiError(404, "camera_not_found")
+    if cam.id in demo_cameras():
+        raise ApiError(409, "camera_reserved_for_demo")
+    return cam
+
+
+def _source_state(cam: Camera) -> dict:
+    view = live_sources.public_view(cam.id)
+    data = serialize.camera(cam)
+    return {"source": view, "analysis_running": live_sources.analysis_running(cam.id),
+            "gateway_running": live_sources.gateway_running() if view else False,
+            "status": data["status"], "last_seen_at": data["last_seen_at"],
+            "fps": (cam.health or {}).get("fps"), "source_kind": (cam.health or {}).get("source_kind")}
+
+
+@router.get("/cameras/{camera_id}/source")
+def get_source(camera_id: str, db: Session = Depends(get_db), _u: User = Depends(ADMIN)):
+    return _source_state(_live_camera(db, camera_id))
+
+
+@router.put("/cameras/{camera_id}/source")
+def put_source(camera_id: str, body: SourceIn, db: Session = Depends(get_db), user: User = Depends(ADMIN)):
+    cam = _live_camera(db, camera_id)
+    parts = live_sources.validate(body.kind, body.url)
+    data = live_sources.load()
+    data[cam.id] = {"kind": body.kind, "url": body.url if body.kind not in live_sources.PUSH_KINDS else None,
+                    "updated_at": utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "updated_by": user.username}
+    live_sources.save(data)
+    live_sources.apply()
+    db.add(AuditLog(user_id=user.id, action="camera.source.set", object_type="camera", object_id=cam.id,
+                    details={"kind": body.kind, "scheme": parts["scheme"], "host": parts["host"]}))
+    db.commit()
+    return _source_state(cam)
+
+
+@router.delete("/cameras/{camera_id}/source")
+def delete_source(camera_id: str, db: Session = Depends(get_db), user: User = Depends(ADMIN)):
+    cam = _live_camera(db, camera_id)
+    data = live_sources.load()
+    if cam.id not in data:
+        raise ApiError(404, "source_not_configured")
+    if live_sources.analysis_running(cam.id):
+        live_sources.stop_analysis(cam.id)
+    data.pop(cam.id)
+    live_sources.save(data)
+    live_sources.reader_file(cam.id).unlink(missing_ok=True)
+    live_sources.apply()
+    db.add(AuditLog(user_id=user.id, action="camera.source.delete", object_type="camera", object_id=cam.id))
+    db.commit()
+    return _source_state(cam)
+
+
+@router.post("/cameras/{camera_id}/source/test")
+def test_source(camera_id: str, db: Session = Depends(get_db), user: User = Depends(ADMIN)):
+    """Проверка соединения: один кадр через шлюз (тот же путь, что у воркера) → опорный снимок для зон."""
+    cam = _live_camera(db, camera_id)
+    if cam.id not in live_sources.load():
+        raise ApiError(404, "source_not_configured")
+    if not live_sources.gateway_running():
+        live_sources.apply()
+    res = live_sources.probe(cam.id, _snapshot_path(cam.id))
+    db.add(AuditLog(user_id=user.id, action="camera.source.test", object_type="camera", object_id=cam.id,
+                    details={"ok": res.get("ok"), "error": res.get("error")}))
+    db.commit()
+    return res
+
+
+@router.get("/cameras/{camera_id}/source/publish")
+def source_publish_info(camera_id: str, db: Session = Depends(get_db), _u: User = Depends(ADMIN)):
+    """Настройки Larix для iPhone (содержит пароль публикации — только администратору, без кеширования)."""
+    cam = _live_camera(db, camera_id)
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(live_sources.publish_info(cam.id), headers={"Cache-Control": "no-store"})
+
+
+@router.post("/cameras/{camera_id}/analysis/start")
+def analysis_start(camera_id: str, db: Session = Depends(get_db), user: User = Depends(ADMIN)):
+    cam = _live_camera(db, camera_id)
+    if not live_sources.analysis_running(cam.id):
+        live_sources.start_analysis(cam.id)
+    db.add(AuditLog(user_id=user.id, action="camera.analysis.start", object_type="camera", object_id=cam.id))
+    db.commit()
+    return _source_state(cam)
+
+
+@router.post("/cameras/{camera_id}/analysis/stop")
+def analysis_stop(camera_id: str, db: Session = Depends(get_db), user: User = Depends(ADMIN)):
+    cam = _live_camera(db, camera_id)
+    if live_sources.analysis_running(cam.id):
+        live_sources.stop_analysis(cam.id)
+    db.add(AuditLog(user_id=user.id, action="camera.analysis.stop", object_type="camera", object_id=cam.id))
+    db.commit()
+    return _source_state(cam)
